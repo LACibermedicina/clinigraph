@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CliniGraph 3D · m3d.pro</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f3f8f7;--sf:#fff;--ln:#d3e2e0;--tx:#0f2427;--mu:#58716f;--ac:#0d9488;--wn:#b45309;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a1417;--sf:#111d21;--ln:#21343a;--tx:#e4f0ee;--mu:#86a2a1;--ac:#2dd4bf;--wn:#fbbf24;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0a1417;--sf:#111d21;--ln:#21343a;--tx:#e4f0ee;--mu:#86a2a1;--ac:#2dd4bf;--wn:#fbbf24;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 15px/1.5 Manrope,system-ui,sans-serif;max-width:1180px;margin-inline:auto;padding:0 16px 40px}
+header{display:flex;align-items:center;gap:20px;flex-wrap:wrap;padding:16px 0;border-bottom:1px solid var(--ln)}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--mu);font:600 14px Manrope,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--sf);color:var(--ac);box-shadow:inset 0 0 0 1px var(--ln)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+h1{font:800 22px/1.2 Manrope,sans-serif;margin:20px 0 4px}h2{font:800 16px Manrope,sans-serif;margin:0 0 8px}
+.mu{color:var(--mu)}.sm{font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 300px;gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.box{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px}
+#cv{position:relative;height:460px;overflow:hidden;border-radius:12px;border:1px solid var(--ln);background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--ac) 10%,var(--sf)),var(--bg));touch-action:none;cursor:grab}
+#cv canvas{display:block}
+.lb{position:absolute;left:0;top:0;font-size:11px;font-weight:600;white-space:nowrap;pointer-events:none;padding:1px 6px;border-radius:6px;background:color-mix(in srgb,var(--sf) 85%,transparent);border:1px solid var(--ln)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0}.leg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+#tl{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+.dy{min-width:96px;border-left:2px solid var(--ln);padding-left:8px}.dy b{font-size:12px;color:var(--mu)}
+.chip{display:block;width:100%;text-align:left;font:600 12px Manrope,sans-serif;margin:3px 0;padding:4px 7px;border-radius:7px;border:1px solid var(--ln);background:var(--sf);color:var(--tx);cursor:pointer;border-left-width:4px}
+.chip[aria-pressed=true]{background:var(--ac);color:var(--bg)}
+form{display:flex;gap:8px;margin-top:10px}
+input{flex:1;min-width:0;padding:10px 12px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:inherit}
+.bt{background:var(--ac);color:var(--bg);border:0;border-radius:8px;padding:9px 14px;font:700 14px Manrope,sans-serif;cursor:pointer}
+.bt.o{background:none;color:var(--ac);border:1px solid var(--ac)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--ln);vertical-align:top}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;border:1px solid var(--ln);font-size:12px;margin:2px}
+.wn{color:var(--wn)}code{font-size:12px;background:var(--bg);padding:1px 5px;border-radius:4px;word-break:break-all}
+.v{display:none}.v.on{display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.two{grid-template-columns:1fr}}
+.tw{overflow-x:auto}
+.ci{display:inline-block;width:auto;margin:0 3px 3px 0}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0;align-items:center}
+select,textarea{padding:8px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--tx);font:inherit;max-width:100%}textarea{width:100%}
+#cg{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}.bd{font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--ln);margin-left:8px;color:var(--mu);font-weight:600}
+.bt[aria-pressed=false].o{opacity:.7}.ck{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:4px 0}
+</style></head><body>
+<header>
+<svg width="190" height="40" viewBox="0 0 190 40" role="img" aria-label="m3d.pro CliniGraph 3D">
+<g fill="none" stroke="var(--ac)" stroke-width="2" stroke-linejoin="round"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17z"/><path d="M20 13 28 24 12 24z" stroke-width="1.5"/></g>
+<g fill="var(--ac)"><circle cx="20" cy="13" r="3"/><circle cx="28" cy="24" r="3"/><circle cx="12" cy="24" r="3"/></g>
+<text x="44" y="21" font-family="Manrope,sans-serif" font-size="20" font-weight="800" fill="var(--tx)">m3d<tspan fill="var(--ac)">.pro</tspan></text>
+<text x="44" y="35" font-family="Manrope,sans-serif" font-size="11" font-weight="600" fill="var(--mu)">CliniGraph 3D</text></svg>
+<nav role="tablist"><button role="tab" data-v="caso" aria-selected="true">Caso e grafo 3D</button><button role="tab" data-v="cards" aria-selected="false">Cards clínicos</button><button role="tab" data-v="ms" aria-selected="false">Manuscrito</button><button role="tab" data-v="pesq" aria-selected="false">Pesquisa</button><button role="tab" data-v="grupo" aria-selected="false">Grupo</button><button role="tab" data-v="gov" aria-selected="false">Credenciais e LGPD</button></nav>
+</header>
+
+<section class="v on" id="caso">
+<h1>CASO-000123 <span class="mu sm">dados sintéticos, sem identificação</span></h1>
+<p class="mu sm" style="margin:0 0 12px">Arraste para girar, role para aproximar, toque num nó para ver evidências. Ramos tracejados são hipotéticos.</p>
+<div class="grid"><div>
+<div id="cv" aria-label="Grafo 3D de decisão clínica"></div>
+<div class="leg" id="leg"></div>
+<div id="tl" aria-label="Linha do tempo"></div>
+<form id="pf"><input id="pi" placeholder="Simule uma conduta, ex.: iniciar corticoide" aria-label="Prompt de análise preditiva"><button class="bt">Simular</button></form>
+<button class="bt o" id="br" style="margin-top:10px">Mostrar ramificação emergente (PCR persistente)</button>
+</div>
+<aside class="box" aria-live="polite"><h2 id="dt">Selecione um nó</h2><div id="dd" class="mu sm">A linha do tempo e o grafo ficam sincronizados.</div>
+<hr style="border:0;border-top:1px solid var(--ln);margin:12px 0"><h2>Avatar do paciente</h2><div class="sm mu">Adulto · faixa 40–50 anos · sem nome, CPF ou datas exatas (D0 = admissão).</div>
+<p class="sm wn" style="margin-top:12px">Apoio à decisão, não diagnóstico. Revisão por profissional obrigatória.</p></aside></div>
+</section>
+
+<section class="v" id="cards">
+<h1>Cards clínicos</h1>
+<p class="mu sm" style="margin:0">Base de conhecimento ligada por @menções (modelo ClinCards). Escreva @Título no conteúdo para criar a relação. Dados sintéticos.</p>
+<div class="row"><input id="cq" placeholder="Buscar card" aria-label="Buscar card"><select id="cf" aria-label="Filtrar por tipo"></select><button class="bt o" id="csync">Sincronizar do grafo</button><button class="bt o" id="cstudy">Estudar / próximo</button><button class="bt o" id="canki">Exportar Anki</button></div>
+<div class="sm mu" id="cst"></div>
+<div class="two" style="margin-top:10px"><div><div id="cg"></div>
+<div class="box" style="margin-top:12px"><h2>Novo card</h2><input id="ct" placeholder="Título" aria-label="Título"><div class="row"><select id="cty" aria-label="Tipo"></select></div><textarea id="cb" rows="3" placeholder="Conteúdo, citando outros cards com @Título" aria-label="Conteúdo"></textarea><div class="row"><button class="bt" id="cadd">Adicionar</button></div></div></div>
+<div><div class="box" id="cd" aria-live="polite"><span class="mu sm">Selecione um card.</span></div><textarea id="cout" rows="5" readonly aria-label="Exportação" style="margin-top:10px;display:none"></textarea></div></div>
+</section>
+
+<section class="v" id="ms">
+<h1>Manuscrito</h1>
+<p class="mu sm" style="margin:0">Bancada de elaboração (modelo Monografia Studio) adaptada a relato de caso. Cite com [[cite:r1]]. Sem IA nesta prévia: o rascunho assistido exige o backend.</p>
+<div class="row"><span class="sm mu">Estilo de citação</span><span id="mstyle"></span><button class="bt o" id="mcase">Inserir resumo do caso</button><button class="bt o" id="mai" disabled title="Requer backend /api/cases/:id/analyze">Rascunho com IA</button></div>
+<div class="sm" id="mdash"></div><div class="sm wn" id="mal"></div>
+<div class="two" style="margin-top:10px"><div id="mse"></div>
+<div><div class="box"><h2>Pré-visualização</h2><div id="mpv"></div></div>
+<div class="box" style="margin-top:12px"><h2>Referências</h2><div id="mrf"></div><textarea id="mbib" rows="3" placeholder="Cole entradas BibTeX para importar" aria-label="BibTeX"></textarea><div class="row"><button class="bt o" id="mbi">Importar BibTeX</button><span class="sm mu" id="mmsg"></span></div></div>
+<div class="box" style="margin-top:12px"><h2>Checklist CARE (relato de caso)</h2><div id="mck"></div></div>
+<div class="box" style="margin-top:12px"><h2>Exportar</h2><div class="row"><button class="bt o" id="mtex">Gerar .tex e .bib</button><button class="bt o" id="mcp">Copiar</button></div><textarea id="mout" rows="6" readonly aria-label="Saída"></textarea></div></div></div>
+</section>
+
+<section class="v" id="pesq">
+<h1>Pesquisa e bibliografia</h1>
+<div class="two"><div class="box"><h2>Busca sistemática</h2>
+<form id="qf"><input id="qi" placeholder="Condição, intervenção, desfecho" aria-label="Termos de busca"><button class="bt">Montar</button></form>
+<p class="sm mu">Estratégia booleana (PICO) gerada localmente. Em produção, o servidor consulta as APIs abaixo.</p><code id="qo">Aguardando termos</code>
+<div style="margin-top:10px"><span class="tag">PubMed E-utilities</span><span class="tag">ClinicalTrials.gov</span><span class="tag">Crossref</span><span class="tag">OpenAlex</span><span class="tag">DATASUS</span><span class="tag">OMS GHO</span></div></div>
+<div class="box"><h2>Manuscrito em andamento</h2><table><tr><th>Seção</th><th>Status</th></tr><tr><td>Introdução</td><td>Rascunho</td></tr><tr><td>Métodos (PRISMA)</td><td>Em revisão</td></tr><tr><td>Resultados</td><td>Aguardando dados</td></tr><tr><td>Referências (BibTeX/RIS)</td><td>0 importadas</td></tr></table></div></div>
+</section>
+
+<section class="v" id="grupo">
+<h1>Grupo de pesquisa do caso</h1>
+<div class="two"><div class="box"><h2>Videoconferência</h2><p class="sm mu">Sala Agora com token gerado no servidor. O áudio vira texto e entra no contexto do caso.</p><button class="bt" disabled>Entrar na sala (requer backend)</button>
+<h2 style="margin-top:16px">Transcrição (exemplo)</h2><p class="sm">Participante A: a PCR persistente sugere considerar derrame parapneumônico.<br>Participante B: concordo, solicitar ultrassom de tórax antes de escalar.</p>
+<p class="sm"><b>Resumo:</b> priorizar imagem na D5; reavaliar cobertura antibiótica.</p></div>
+<div class="box"><h2>Menções a profissionais</h2><p class="sm mu">Nomes ficam ocultos até haver autorização registrada.</p><div id="cs"></div></div></div>
+</section>
+
+<section class="v" id="gov">
+<h1>Credenciais e LGPD</h1>
+<div class="box wn sm" style="margin-bottom:16px">Chaves nunca ficam nesta página. O navegador chama a API do servidor, que lê o cofre de segredos e roteia entre provedores.</div>
+<div class="two"><div class="box tw"><h2>Cofre de segredos (servidor)</h2><table><tr><th>Variável</th><th>Uso</th></tr>
+<tr><td><code>ANTHROPIC_API_KEY</code></td><td>IA principal</td></tr><tr><td><code>GEMINI_API_KEY</code></td><td>Failsafe 1</td></tr><tr><td><code>OPENAI_API_KEY</code></td><td>Failsafe 2</td></tr>
+<tr><td><code>AGORA_APP_ID</code> · <code>AGORA_APP_CERTIFICATE</code></td><td>Vídeo, token no servidor</td></tr><tr><td><code>SMTP_*</code> · <code>IMAP_*</code></td><td>E-mail institucional</td></tr><tr><td><code>DATABASE_URL</code></td><td>Postgres com RLS</td></tr></table>
+<p class="sm mu">Cadeia de IA: Claude → Gemini → OpenAI, com timeout e novo envio automático. Valores antigos expostos no chat devem ser revogados.</p></div>
+<div class="box"><h2>Controles aplicados</h2><ul class="sm" style="padding-left:18px;margin:0">
+<li>Caso identificado só por código; sem nome ou CPF.</li><li>Datas exatas viram dias relativos (D0, D1…).</li><li>Remoção de identificadores antes de qualquer envio à IA.</li>
+<li>Papéis (pesquisador, médico, admin) com Row Level Security.</li><li>Consentimento registrado para menção a médicos e participantes.</li><li>Trilha de auditoria imutável de leituras e escritas.</li><li>Protocolos experimentais marcados como não validados.</li></ul>
+<p class="sm mu" style="margin-top:10px">Esquema do banco: arquivo <code>schema.sql</code> entregue junto.</p></div></div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const T={ev:["Evento","#0ea5e9"],ex:["Exame","#8b5cf6"],hi:["Hipótese","#f59e0b"],co:["Conduta","#10b981"],de:["Desfecho","#f43f5e"]};
+const N=[
+{id:"a",l:"Febre e tosse",t:"ev",d:0,y:0,z:0,n:"Admissão com febre e tosse produtiva há 3 dias.",to:["b","c"]},
+{id:"b",l:"Hemograma",t:"ex",d:1,y:1.6,z:-1.6,n:"Leucocitose com desvio à esquerda. Valor agregado: favorece causa infecciosa.",to:["h1","h2"]},
+{id:"c",l:"RX de tórax",t:"ex",d:1,y:-1.6,z:-1.6,n:"Consolidação em lobo inferior direito.",to:["h1"]},
+{id:"h1",l:"Pneumonia comunitária",t:"hi",d:2,y:-1,z:1,n:"Hipótese mais provável pelo conjunto clínico e de imagem.",e:"Compatível com diretriz de PAC (validar versão vigente).",to:["c1"]},
+{id:"h2",l:"Tromboembolismo pulmonar",t:"hi",d:2,y:2,z:2,n:"Hipótese alternativa a excluir.",e:"Aplicar escore de probabilidade pré-teste.",to:["c2"]},
+{id:"c1",l:"Antibiótico empírico",t:"co",d:3,y:-1,z:0,n:"Início de antibioticoterapia conforme protocolo local.",e:"Revisar após evolução em 48 h.",to:["o1","e1"]},
+{id:"c2",l:"Angiotomografia",t:"co",d:3,y:2,z:1.6,n:"Exame priorizado para descartar TEP.",to:["o2"]},
+{id:"e1",l:"PCR segue alta",t:"ev",d:4,y:0,z:-1.6,br:1,n:"Dado emergente na D4: sem melhora laboratorial.",to:["c3"]},
+{id:"c3",l:"Ampliar investigação",t:"co",d:5,y:-.6,z:.6,br:1,n:"Ultrassom/TC de tórax e revisão da cobertura antibiótica.",e:"Hipotético, requer validação clínica.",to:["o3"]},
+{id:"o1",l:"Melhora clínica",t:"de",d:6,y:-2.2,z:0,n:"Desfecho frequente descrito em séries de casos semelhantes.",e:"Fontes: a vincular via PubMed.",to:[]},
+{id:"o2",l:"TEP descartado",t:"de",d:6,y:2.6,z:2,n:"Desfecho esperado se imagem negativa.",to:[]},
+{id:"o3",l:"Derrame parapneumônico",t:"de",d:7,y:0,z:-1,br:1,n:"Desfecho possível do ramo emergente.",e:"Hipotético.",to:[]}];
+$("leg").innerHTML=Object.values(T).map(v=>`<span class="sm"><i style="background:${v[1]}"></i>${v[0]}</span>`).join("");
+const cv=$("cv"),R=new THREE.WebGLRenderer({antialias:true,alpha:true});cv.appendChild(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(48,1,.1,100);C.position.z=17;
+const G=new THREE.Group();S.add(G);S.add(new THREE.AmbientLight(0xffffff,.75));const pl=new THREE.PointLight(0xffffff,.8);pl.position.set(6,8,10);S.add(pl);
+const M={},E=[];let sel=null,branched=false,k=0;
+function pos(n){return new THREE.Vector3((n.d-3.5)*2.5,n.y,n.z)}
+function build(n){const m=new THREE.Mesh(new THREE.SphereGeometry(.38,24,24),new THREE.MeshStandardMaterial({color:T[n.t][1],emissive:T[n.t][1],emissiveIntensity:.25}));
+m.position.copy(pos(n));m.userData=n;G.add(m);const lb=document.createElement("div");lb.className="lb";lb.textContent=n.l;cv.appendChild(lb);M[n.id]={n,m,lb};vis(n.id)}
+function edge(a,b,dash){const g=new THREE.BufferGeometry().setFromPoints([M[a].m.position,M[b].m.position]);
+const l=new THREE.Line(g,dash?new THREE.LineDashedMaterial({color:0x14b8a6,dashSize:.22,gapSize:.14}):new THREE.LineBasicMaterial({color:0x14b8a6,transparent:true,opacity:.6}));
+if(dash)l.computeLineDistances();G.add(l);E.push({l,a,b})}
+function vis(id){const o=M[id],v=!o.n.br||branched;o.m.visible=v;o.lb.style.display=v?"":"none"}
+N.forEach(build);N.forEach(n=>n.to.forEach(t=>edge(n.id,t,n.br||M[t].n.br)));
+function upd(){E.forEach(e=>e.l.visible=M[e.a].m.visible&&M[e.b].m.visible)}upd();
+function pick(id){sel=id;const n=M[id].n;$("dt").textContent=n.l;
+$("dd").innerHTML=`<span class="tag">${T[n.t][0]}</span><span class="tag">D${n.d}</span>${n.br?'<span class="tag wn">hipotético</span>':""}<p></p><p class="sm" id="p1"></p><p class="sm mu" id="p2"></p>`;
+$("p1").textContent=n.n;$("p2").textContent=n.e||"";
+document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",c.dataset.id===id))}
+function tl(){const w=$("tl");w.innerHTML="";for(let d=0;d<=8;d++){const ns=Object.values(M).filter(o=>o.n.d===d&&o.m.visible);if(!ns.length)continue;
+const c=document.createElement("div");c.className="dy";c.innerHTML="<b>D"+d+"</b>";ns.forEach(o=>{const b=document.createElement("button");b.className="chip";b.dataset.id=o.n.id;b.style.borderLeftColor=T[o.n.t][1];b.textContent=o.n.l;b.setAttribute("aria-pressed",o.n.id===sel);b.onclick=()=>pick(o.n.id);c.appendChild(b)});w.appendChild(c)}}
+tl();
+$("br").onclick=()=>{branched=!branched;N.forEach(n=>vis(n.id));upd();tl();$("br").textContent=branched?"Ocultar ramificação emergente":"Mostrar ramificação emergente (PCR persistente)"};
+$("pf").onsubmit=e=>{e.preventDefault();const t=$("pi").value.trim();if(!t)return;const p=sel?M[sel].n:N[0],id="p"+(++k);
+const n={id,l:t.slice(0,32),t:"co",d:Math.min(p.d+1,8),y:p.y+(k%2?1.4:-1.4),z:p.z+1.2,br:0,hyp:1,n:"Conduta simulada a partir do prompt: "+t+". Em produção, o servidor consulta a IA e a literatura.",e:"Hipotético, requer validação.",to:[]};
+N.push(n);build(n);edge(p.id,id,true);tl();pick(id);$("pi").value=""};
+let down=false,mv=0,lx=0,ly=0,auto=true;
+R.domElement.addEventListener("pointerdown",e=>{down=true;mv=0;lx=e.clientX;ly=e.clientY;auto=false;cv.style.cursor="grabbing"});
+addEventListener("pointermove",e=>{if(!down)return;const dx=e.clientX-lx,dy=e.clientY-ly;mv+=Math.abs(dx)+Math.abs(dy);G.rotation.y+=dx*.008;G.rotation.x=Math.max(-1,Math.min(1,G.rotation.x+dy*.006));lx=e.clientX;ly=e.clientY});
+addEventListener("pointerup",e=>{if(!down)return;down=false;cv.style.cursor="grab";if(mv<5){const r=R.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),rc=new THREE.Raycaster();rc.setFromCamera(v,C);
+const h=rc.intersectObjects(Object.values(M).filter(o=>o.m.visible).map(o=>o.m))[0];if(h)pick(h.object.userData.id)}});
+R.domElement.addEventListener("wheel",e=>{e.preventDefault();C.position.z=Math.max(8,Math.min(30,C.position.z+e.deltaY*.01))},{passive:false});
+const rm=matchMedia("(prefers-reduced-motion:reduce)").matches,tv=new THREE.Vector3();
+function loop(t){requestAnimationFrame(loop);const w=cv.clientWidth,h=cv.clientHeight;if(R.domElement.width!==w*devicePixelRatio){R.setPixelRatio(devicePixelRatio);R.setSize(w,h);C.aspect=w/h;C.updateProjectionMatrix()}
+if(auto&&!rm&&!down)G.rotation.y+=.002;
+Object.values(M).forEach(o=>{if(!o.m.visible)return;const s=o.n.id===sel?1.4+Math.sin(t/250)*.1:1;o.m.scale.setScalar(s);o.m.getWorldPosition(tv).project(C);o.lb.style.transform=`translate(${(tv.x*.5+.5)*w+10}px,${(-tv.y*.5+.5)*h-8}px)`});R.render(S,C)}
+requestAnimationFrame(loop);
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.setAttribute("aria-selected",x===b));document.querySelectorAll(".v").forEach(v=>v.classList.toggle("on",v.id===b.dataset.v))});
+$("qf").onsubmit=e=>{e.preventDefault();const q=$("qi").value.trim();if(!q)return;const t=q.split(/[,;]+/).map(s=>s.trim()).filter(Boolean).map(s=>'("'+s.replace(/"/g,"")+'"[tiab] OR "'+s.replace(/"/g,"")+'"[MeSH])');$("qo").textContent=t.join(" AND ")};
+const D=[["Dr(a). ███████","Conduta e revisão"],["Dr(a). ███████","Imagem"]];
+function cs(){$("cs").innerHTML="";D.forEach((x,i)=>{const r=document.createElement("div");r.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--ln)";
+const s=document.createElement("span");s.className="sm";s.textContent=(x[2]?x[3]:x[0])+" · "+x[1]+(x[2]?" · autorizado":"");const b=document.createElement("button");b.className="bt o";b.textContent=x[2]?"Autorizado":"Solicitar menção";b.disabled=!!x[2];
+b.onclick=()=>{x[2]=1;x[3]="Dr(a). Exemplo "+(i+1);cs()};r.append(s,b);$("cs").appendChild(r)})}cs();
+pick("h1");
+/* ===== Cards ===== */
+const CT={clin:["Caso","#0d9488"],exame:["Exame","#8b5cf6"],dif:["Hipótese","#d97706"],cond:["Conduta","#0ea5e9"],risc:["Risco","#e11d48"],res:["Resumo","#64748b"]};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let cid=1,si=-1,CD=[["Pneumonia comunitária","dif","Hipótese principal com @Consolidação e @Leucocitose. Conduta: @Antibiótico empírico."],["Consolidação","exame","Achado do RX compatível com @Pneumonia comunitária."],["Leucocitose","exame","Reforça @Pneumonia comunitária."],["Antibiótico empírico","cond","Iniciar conforme protocolo local e reavaliar em 48 h. Sem melhora: ver @PCR persistente."],["PCR persistente","risc","Sinal de alerta: considerar @Derrame parapneumônico."],["Derrame parapneumônico","dif","Complicação possível de @Pneumonia comunitária."]].map(r=>({id:cid++,t:r[0],ty:r[1],b:r[2]}));
+const cEdges=()=>{const o=[];CD.forEach(a=>CD.forEach(b=>{if(a.id!==b.id&&a.b.includes("@"+b.t))o.push([a.id,b.id])}));return o};
+const rel=id=>{const s=new Set();cEdges().forEach(([a,b])=>{if(a===id)s.add(b);if(b===id)s.add(a)});return CD.filter(c=>s.has(c.id))};
+const mk=(tag,cls,txt,fn)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;if(fn)e.onclick=fn;return e};
+const chipFor=(c,cls)=>{const b=mk("button","chip "+(cls||""),c.t,()=>copen(c.id));b.style.borderLeftColor=CT[c.ty][1];return b};
+function chips(text,into,skip){into.textContent="";const ts=CD.filter(c=>c.id!==skip).map(c=>c.t).sort((a,b)=>b.length-a.length);if(!ts.length){into.textContent=text;return}
+ const re=new RegExp("(@(?:"+ts.map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+"))","g");
+ text.split(re).forEach(p=>{const c=p.startsWith("@")&&CD.find(x=>"@"+x.t===p);into.appendChild(c?chipFor(c,"ci"):document.createTextNode(p))})}
+function cdraw(){const q=$("cq").value.toLowerCase(),f=$("cf").value,g=$("cg");g.textContent="";
+ CD.filter(c=>(!f||c.ty===f)&&(c.t+c.b).toLowerCase().includes(q)).forEach(c=>{const b=chipFor(c);b.textContent=CT[c.ty][0]+" · "+c.t;g.appendChild(b)});
+ const e=cEdges(),lin=new Set(e.flat());$("cst").textContent=CD.length+" cards · "+e.length+" associações · "+CD.filter(c=>!lin.has(c.id)).length+" sem vínculo"}
+function copen(id,hide){const c=CD.find(x=>x.id===id);if(!c)return;const p=$("cd");p.textContent="";const b=mk("p","sm");
+ p.append(mk("span","tag",CT[c.ty][0]),mk("h2","",c.t),b);
+ if(hide){p.appendChild(mk("button","bt","Revelar resposta",()=>copen(id)));return}
+ chips(c.b,b,id);const rl=rel(id);if(rl.length){const d=mk("div","sm mu","Relacionados: ");rl.forEach(x=>d.appendChild(chipFor(x,"ci")));p.appendChild(d)}
+ p.appendChild(mk("button","bt o","Excluir",()=>{CD=CD.filter(x=>x.id!==id);p.textContent="";cdraw()}))}
+$("cf").innerHTML='<option value="">Todos os tipos</option>'+Object.entries(CT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");
+$("cty").innerHTML=Object.entries(CT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join("");
+$("cq").oninput=cdraw;$("cf").onchange=cdraw;
+$("cadd").onclick=()=>{const t=$("ct").value.trim();if(!t)return;CD.push({id:cid++,t,ty:$("cty").value,b:$("cb").value});$("ct").value=$("cb").value="";cdraw()};
+$("csync").onclick=()=>{const m={ev:"clin",ex:"exame",hi:"dif",co:"cond",de:"res"};N.forEach(n=>{if(!CD.some(c=>c.t===n.l))CD.push({id:cid++,t:n.l,ty:m[n.t],b:n.n+" (D"+n.d+")"})});cdraw()};
+$("cstudy").onclick=()=>{si=(si+1)%CD.length;copen(CD[si].id,true)};
+$("canki").onclick=()=>{const o=$("cout");o.style.display="block";o.value="#separator:tab\n#html:true\n#tags column:3\n"+CD.map(c=>[c.t,c.b,CT[c.ty][0]].join("\t")).join("\n")};
+cdraw();
+/* ===== Manuscrito ===== */
+const SN={vancouver:"Vancouver",abnt:"ABNT",apa:"APA"},CR=/\[\[cite:(\w+)\]\]/g;
+const MS={st:"vancouver",ck:{},secs:[["Introdução","A pneumonia comunitária é um motivo frequente de internação [[cite:r1]]. "],["Relato do caso",""],["Discussão","A persistência da PCR levanta a hipótese de derrame [[cite:r2]]."],["Conclusão",""]].map(x=>({k:x[0],t:x[1],w:0})),
+ refs:[{id:"r1",a:["Autor, Ana","Autor, Bruno"],t:"Título de exemplo sobre pneumonia comunitária",j:"Revista de Exemplo",y:2024,ex:1},{id:"r2",a:["Outro, Carla"],t:"Título de exemplo sobre derrame parapneumônico",j:"Periódico de Exemplo",y:2023,ex:1}]};
+const CK=["Título identifica o relato de caso","Resumo estruturado","Linha do tempo do paciente (D0, D1…)","Achados clínicos e exames com valor na conduta","Intervenções e desfechos","Consentimento ou parecer do CEP registrado","Desidentificação verificada por humano","Conflitos de interesse declarados"];
+const sn=a=>a.split(",")[0].trim(),ini=a=>(a.split(",")[1]||"").trim().split(/\s+/).filter(Boolean).map(w=>w[0].toUpperCase()).join("");
+function fref(r,n){const A=r.a,s=MS.st;if(s==="vancouver")return n+". "+A.map(a=>sn(a)+" "+ini(a)).join(", ")+". "+r.t+". "+r.j+". "+r.y+".";
+ if(s==="abnt")return A.map(a=>sn(a).toUpperCase()+", "+ini(a)+".").join("; ")+" "+r.t+". "+r.j+", "+r.y+".";
+ return A.map(a=>sn(a)+", "+ini(a)+".").join(", ")+" ("+r.y+"). "+r.t+". "+r.j+"."}
+function flab(r,n){if(MS.st==="vancouver")return "["+n+"]";const s=sn(r.a[0]);return "("+(MS.st==="abnt"?s.toUpperCase():s)+(r.a.length>1?" et al.":"")+", "+r.y+")"}
+function mcalc(){const ord=[],miss=[];MS.secs.forEach(s=>{for(const m of s.t.matchAll(CR)){if(MS.refs.some(r=>r.id===m[1])){if(!ord.includes(m[1]))ord.push(m[1])}else miss.push(m[1])}});return{ord,miss}}
+function mdraw(){const {ord,miss}=mcalc(),num=id=>ord.indexOf(id)+1,pv=$("mpv");pv.textContent="";
+ MS.secs.forEach((s,i)=>{const p=mk("p","sm");p.style.whiteSpace="pre-wrap";
+  p.innerHTML=esc(s.t||"…").replace(CR,(m,id)=>{const r=MS.refs.find(x=>x.id===id);return r?"<b>"+esc(flab(r,num(id)))+"</b>":'<b class="wn">[?]</b>'});pv.append(mk("h3","",s.k),p);
+  s.w=s.t.trim().split(/\s+/).filter(Boolean).length;$("sb"+i).textContent=s.w===0?"vazio":s.w<120?"rascunho":"pronto"});
+ const rf=$("mrf");rf.textContent="";const all=[...ord.map(id=>MS.refs.find(r=>r.id===id)),...MS.refs.filter(r=>!ord.includes(r.id))];
+ (MS.st==="vancouver"?all:[...all].sort((a,b)=>sn(a.a[0]).localeCompare(sn(b.a[0])))).forEach(r=>{const c=ord.includes(r.id);rf.appendChild(mk("div","sm",fref(r,c?num(r.id):"–")+(c?"":" (não citada)")+(r.ex?" [exemplo]":""))).style.margin="6px 0"});
+ const words=MS.secs.reduce((a,s)=>a+s.w,0),cites=MS.secs.reduce((a,s)=>a+(s.t.match(CR)||[]).length,0),ready=MS.secs.filter(s=>s.w>=120).length,dens=words?(cites/words*1000).toFixed(1):"0",ckd=CK.filter((_,i)=>MS.ck[i]).length,al=[];
+ MS.secs.forEach(s=>{if(!s.w)al.push("Seção vazia: "+s.k)});MS.refs.forEach(r=>{if(!ord.includes(r.id))al.push("Referência não citada: "+r.id)});miss.forEach(m=>al.push("Citação sem referência: "+m));if(words&&+dens<5)al.push("Baixa densidade de citação");
+ $("mdash").textContent=`${words} palavras · ${ready}/${MS.secs.length} seções prontas · ${cites} citações · ${ord.length}/${MS.refs.length} fontes citadas · ${dens} citações/1k palavras · checklist ${Math.round(ckd/CK.length*100)}%`;
+ $("mal").textContent=al.length?al.join(" · "):"Sem alertas."}
+MS.secs.forEach((s,i)=>{const h=mk("h3","",s.k);h.appendChild(mk("span","bd","vazio")).id="sb"+i;const t=document.createElement("textarea");t.rows=6;t.value=s.t;t.setAttribute("aria-label",s.k);t.oninput=()=>{s.t=t.value;mdraw()};$("mse").append(h,t)});
+Object.entries(SN).forEach(([k,v])=>{const b=mk("button","bt o",v,()=>{MS.st=k;[...$("mstyle").children].forEach(x=>x.setAttribute("aria-pressed",x===b));mdraw()});b.setAttribute("aria-pressed",k===MS.st);$("mstyle").appendChild(b)});
+CK.forEach((t,i)=>{const l=mk("label","ck"),c=document.createElement("input");c.type="checkbox";c.style.flex="none";c.onchange=()=>{MS.ck[i]=c.checked;mdraw()};l.append(c,t);$("mck").appendChild(l)});
+$("mbi").onclick=()=>{let n=0;for(const m of $("mbib").value.matchAll(/@\w+\{([^,]+),([\s\S]*?)\n\}/g)){const f={};for(const k of m[2].matchAll(/(\w+)\s*=\s*[{"]([^}"]*)[}"]/g))f[k[1].toLowerCase()]=k[2].trim();if(!f.title)continue;
+ const a=(f.author||"Autor, Desconhecido").split(/\s+and\s+/).map(x=>{x=x.trim();if(x.includes(","))return x;const w=x.split(/\s+/);return w.slice(-1)[0]+", "+w.slice(0,-1).join(" ")});
+ MS.refs.push({id:"r"+(MS.refs.length+1),a,t:f.title,j:f.journal||f.booktitle||"",y:f.year||"s.d."});n++}$("mbib").value="";$("mmsg").textContent=n+" referência(s) importada(s)";mdraw()};
+$("mcase").onclick=()=>{const l=N.filter(n=>!n.br&&!n.hyp).sort((a,b)=>a.d-b.d).map(n=>"D"+n.d+": "+n.l).join("; "),s=MS.secs[1];s.t+=(s.t?"\n":"")+"CASO-000123 (identificado só por código). Linha do tempo: "+l+".";document.querySelectorAll("#mse textarea")[1].value=s.t;mdraw()};
+$("mtex").onclick=()=>{$("mout").value="% main.tex\n"+MS.secs.map(s=>"\\section{"+s.k+"}\n"+s.t.replace(CR,"\\cite{$1}")).join("\n\n")+"\n\n% references.bib\n"+MS.refs.map(r=>"@article{"+r.id+",\n  author={"+r.a.join(" and ")+"},\n  title={"+r.t+"},\n  journal={"+r.j+"},\n  year={"+r.y+"}\n}").join("\n")};
+$("mcp").onclick=async()=>{try{await navigator.clipboard.writeText($("mout").value);$("mmsg").textContent="Copiado"}catch(e){$("mout").select();$("mmsg").textContent="Selecione e copie (Ctrl+C)"}};
+mdraw();
+</script></body></html>

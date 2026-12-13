@@ -1,0 +1,25 @@
+{
+  "name": "clinigraph3d",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Plataforma de casos clinicos, pesquisa e grafos 3D de decisao (m3d.pro)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --env-file=.env --watch server/index.js",
+    "test": "node --test test/*.test.js",
+    "db:up": "docker compose up -d db",
+    "user:create": "node --env-file=.env scripts/create-user.js",
+    "seed:demo": "node --env-file=.env scripts/seed-demo.js"
+  },
+  "dependencies": {
+    "agora-token": "^2.0.5",
+    "express": "^4.19.2",
+    "express-rate-limit": "^7.4.0",
+    "helmet": "^7.1.0",
+    "jose": "^5.9.0",
+    "pg": "^8.12.0"
+  }
+}

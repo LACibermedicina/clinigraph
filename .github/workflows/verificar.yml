@@ -1,0 +1,32 @@
+name: Verificar domínios
+permissions:
+  contents: read
+on:
+  workflow_dispatch:
+    inputs:
+      dominios:
+        description: "Domínios separados por espaço"
+        default: "clinigraph.m3d.pro"
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: DNS, HTTPS e resposta
+        env:
+          DOMINIOS: ${{ inputs.dominios }}
+        run: |
+          for d in $DOMINIOS; do
+            echo "================ $d"
+            echo "DNS A:     $(dig +short A $d | tr '\n' ' ')"
+            echo "DNS CNAME: $(dig +short CNAME $d | tr '\n' ' ')"
+            echo "--- HTTPS"
+            curl -sS -o /tmp/body -m 20 -w "status=%{http_code} ip=%{remote_ip} tempo=%{time_total}s redirect=%{redirect_url}\n" "https://$d/" || echo "HTTPS falhou"
+            echo "título: $(grep -o '<title>[^<]*' /tmp/body 2>/dev/null | head -1 | sed 's/<title>//')"
+            head -c 300 /tmp/body 2>/dev/null | tr '\n' ' '; echo
+            echo "--- certificado"
+            echo | timeout 15 openssl s_client -servername $d -connect $d:443 2>/dev/null | openssl x509 -noout -subject -issuer -enddate 2>/dev/null || echo "sem certificado válido"
+            echo "--- HTTP (porta 80)"
+            curl -sS -o /dev/null -m 15 -w "status=%{http_code} redirect=%{redirect_url}\n" "http://$d/" || echo "HTTP falhou"
+            echo "--- /api/health"
+            curl -sS -m 15 "https://$d/api/health" | head -c 400 || true; echo
+          done

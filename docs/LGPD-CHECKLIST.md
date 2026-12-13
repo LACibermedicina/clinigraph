@@ -1,0 +1,11 @@
+# Checklist LGPD e governanca (marque antes de usar dados reais)
+- [ ] Base legal definida e registrada por caso (art. 11; pesquisa em saude)
+- [ ] Parecer de CEP/CONEP e TCLE quando houver pesquisa com seres humanos
+- [ ] RIPD (relatorio de impacto) elaborado e encarregado (DPO) designado
+- [ ] DPA/contrato de operador com Anthropic, Google, OpenAI, Agora e hospedagem
+- [ ] Revisao humana da desidentificacao (regex nao detecta todo nome ou identificador indireto)
+- [ ] Chaves antigas revogadas; novas somente em cofre ou `.env`
+- [ ] TLS, criptografia em repouso, backups, politica de retencao e descarte
+- [ ] Papeis e grupos revisados; auditoria monitorada
+- [ ] Consentimento registrado antes de qualquer mencao a medicos ou participantes
+- [ ] Protocolos experimentais marcados como nao validados; avaliacao regulatoria (ANVISA/SaMD)

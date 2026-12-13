@@ -1,0 +1,95 @@
+# Publica o CliniGraph na VPS a cada push na main (ou à mão: Actions > "Publicar na VPS" > Run workflow).
+# Mesmo modelo do appet: copia o código para a VPS (rsync, sem tocar em chaves, banco ou arquivos dos casos)
+# e roda scripts/vps-install.sh, que na 1ª vez instala tudo (Node privado, PostgreSQL + pgvector, porta livre
+# a partir de 3200, nginx/Caddy existente + HTTPS) e nas seguintes só atualiza, migra o banco e reinicia.
+#
+# Segredo OBRIGATÓRIO (Settings > Secrets and variables > Actions > Secrets):
+#   VPS_SSH_KEY      chave privada SSH com acesso de root à VPS (a mesma do appet e do revalida)
+# Segredos OPCIONAIS:
+#   CLINIGRAPH_ENV   chaves no formato .env (IA, Agora, e-mail...). Pode ser o mesmo conteúdo do APPET_ENV:
+#                    os nomes do appet são aceitos. Senhas do banco, JWT e porta são geradas na VPS e nunca vêm daqui.
+#   BACKUP_PASSWORD  liga o backup externo cifrado (veja backup-externo.yml)
+# Variáveis OPCIONAIS (aba Variables), com estes padrões:
+#   VPS_HOST (159.223.22.82)  VPS_USER (root)  VPS_PORT (22)  DOMINIO (clinigraph.m3d.pro)  EMAIL_CERT (vazio)
+name: Publicar na VPS
+
+on:
+  push:
+    branches: [main]
+    paths: ['server/**', 'web/**', 'db/**', 'scripts/**', 'deploy/**', 'package.json', 'package-lock.json', '.github/workflows/deploy.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-vps
+  cancel-in-progress: false
+
+env:
+  HOST: ${{ vars.VPS_HOST || '159.223.22.82' }}
+  USUARIO: ${{ vars.VPS_USER || 'root' }}
+  PORTA_SSH: ${{ vars.VPS_PORT || '22' }}
+  PASTA: /opt/clinigraph
+  DOMINIO: ${{ vars.DOMINIO || 'clinigraph.m3d.pro' }}
+  EMAIL_CERT: ${{ vars.EMAIL_CERT || '' }}
+
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - name: Sintaxe dos scripts
+        run: for f in scripts/*.sh deploy/*.sh db/*.sh; do bash -n "$f"; done
+
+  publicar:
+    needs: testar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Preparar SSH
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Falta o segredo VPS_SSH_KEY (Settings > Secrets and variables > Actions). Use a mesma chave do appet."; exit 1
+          fi
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/vps && chmod 600 ~/.ssh/vps
+          for i in 1 2 3 4 5 6; do ssh-keyscan -T 15 -p "$PORTA_SSH" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null && break; echo "VPS ainda não respondeu na porta $PORTA_SSH (tentativa $i)"; sleep 20; done
+          [ -s ~/.ssh/known_hosts ] || { echo "::error::A VPS $HOST não respondeu na porta SSH $PORTA_SSH."; exit 1; }
+          echo "SSH=ssh -i $HOME/.ssh/vps -p $PORTA_SSH -o ServerAliveInterval=30 $USUARIO@$HOST" >> "$GITHUB_ENV"
+          echo "SUDO=$([ "$USUARIO" = root ] && echo '' || echo 'sudo -n')" >> "$GITHUB_ENV"
+
+      - name: Testar acesso
+        run: $SSH "echo conectado em \$(hostname) como \$(whoami)"
+
+      - name: Copiar o app para a VPS
+        run: |
+          $SSH "$SUDO mkdir -p '$PASTA' && (command -v rsync >/dev/null || ($SUDO apt-get update -qq && $SUDO apt-get install -y -qq rsync))"
+          rsync -az --delete --stats --rsync-path="$SUDO rsync" \
+            --exclude '.git/' --exclude 'node_modules/' --exclude '.env' --exclude 'storage/' --exclude 'legacy/' --exclude '.DS_Store' \
+            -e "ssh -i $HOME/.ssh/vps -p $PORTA_SSH" ./ "$USUARIO@$HOST:$PASTA/" | tail -8
+
+      - name: Enviar chaves (se o segredo CLINIGRAPH_ENV existir)
+        env:
+          CLINIGRAPH_ENV: ${{ secrets.CLINIGRAPH_ENV }}
+        run: |
+          if [ -n "$CLINIGRAPH_ENV" ]; then
+            printf '%s\n' "$CLINIGRAPH_ENV" | $SSH "umask 077; cat > /tmp/clinigraph.env"
+            echo "ENV_ARG=--env /tmp/clinigraph.env" >> "$GITHUB_ENV"
+          else
+            echo "Sem CLINIGRAPH_ENV: mantém as chaves que já estão na VPS (/etc/clinigraph/clinigraph.env)."
+          fi
+
+      - name: Instalar ou atualizar (banco, serviço, proxy reverso e HTTPS)
+        run: |
+          EXTRA=""; [ -n "$EMAIL_CERT" ] && EXTRA="--email $EMAIL_CERT"
+          $SSH "$SUDO bash '$PASTA/scripts/vps-install.sh' --from '$PASTA' --domain '$DOMINIO' $EXTRA ${ENV_ARG:-}"

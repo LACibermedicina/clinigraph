@@ -1,0 +1,40 @@
+name: Backup externo
+# Todo dia copia o backup mais recente da VPS para fora dela, CIFRADO (AES-256), e guarda como artefato do
+# GitHub por 30 dias. Só roda com o segredo BACKUP_PASSWORD. Os backups têm dados de saúde: enquanto este
+# repositório for público, não roda, a menos que a variável PERMITIR_BACKUP_EM_REPO_PUBLICO seja "true".
+on:
+  schedule: [{ cron: '25 7 * * *' }]   # 04:25 em Brasília (o backup na VPS é às 03:40)
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  HOST: ${{ vars.VPS_HOST || '159.223.22.82' }}
+  USUARIO: ${{ vars.VPS_USER || 'root' }}
+  PORTA_SSH: ${{ vars.VPS_PORT || '22' }}
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copiar e cifrar
+        env:
+          KEY: ${{ secrets.VPS_SSH_KEY }}
+          SENHA: ${{ secrets.BACKUP_PASSWORD }}
+          PRIVADO: ${{ github.event.repository.private }}
+          PERMITIR: ${{ vars.PERMITIR_BACKUP_EM_REPO_PUBLICO }}
+        run: |
+          if [ -z "$SENHA" ]; then echo "::notice::Defina o segredo BACKUP_PASSWORD para ativar a cópia externa."; exit 0; fi
+          if [ "$PRIVADO" != "true" ] && [ "$PERMITIR" != "true" ]; then
+            echo "::warning::Repositório público: backup externo não feito. Torne o repositório privado (recomendado) ou defina PERMITIR_BACKUP_EM_REPO_PUBLICO=true."; exit 0
+          fi
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/vps && chmod 600 ~/.ssh/vps
+          ssh-keyscan -T 20 -p "$PORTA_SSH" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          ULT=$(ssh -i ~/.ssh/vps -p "$PORTA_SSH" "$USUARIO@$HOST" "ls -1t /var/backups/clinigraph/clinigraph-*.tar.gz | head -1")
+          [ -n "$ULT" ] || { echo "::error::Nenhum backup na VPS."; exit 1; }
+          scp -i ~/.ssh/vps -P "$PORTA_SSH" "$USUARIO@$HOST:$ULT" backup.tar.gz
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in backup.tar.gz -out "$(basename "$ULT").enc" -pass env:SENHA
+          shred -u backup.tar.gz
+          echo "ARQ=$(basename "$ULT").enc" >> "$GITHUB_ENV"
+          echo "Para abrir: openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in ARQUIVO.enc -out backup.tar.gz"
+      - uses: actions/upload-artifact@v4
+        if: env.ARQ != ''
+        with: { name: clinigraph-backup, path: '${{ env.ARQ }}', retention-days: 30 }

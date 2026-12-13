@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Evolução Clínica Multidimensional · m3d.pro</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Roboto+Mono:wght@400;500&display=swap">
+<style>
+:root{--bg:#f2f5f9;--pn:rgba(255,255,255,.88);--ln:#d5dde8;--tx:#0f1c2e;--mu:#5d6c80;--act:#b4232a;--alt:#0b7a92;--hi:#b45309;--ok:#18794e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1522;--pn:rgba(18,30,48,.88);--ln:#25364d;--tx:#e8eff8;--mu:#93a4bb;--act:#ff6b6b;--alt:#38bdf8;--hi:#fbbf24;--ok:#4ade80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1522;--pn:rgba(18,30,48,.88);--ln:#25364d;--tx:#e8eff8;--mu:#93a4bb;--act:#ff6b6b;--alt:#38bdf8;--hi:#fbbf24;--ok:#4ade80;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;color:var(--tx);font:400 14px/1.45 Inter,system-ui,sans-serif;background:var(--bg) linear-gradient(var(--ln) 1px,transparent 1px) 0 0/100% 48px;background-blend-mode:soft-light;padding:12px 14px 20px}
+h1{font:800 clamp(18px,2.4vw,26px)/1.1 Inter,sans-serif;margin:0;letter-spacing:.01em}h2{font:600 13px Inter,sans-serif;margin:0 0 8px}h3{font:600 12px Inter,sans-serif;margin:0 0 4px;color:var(--mu)}
+.ctx,.sm,.mu{color:var(--mu);font-size:13px}.mono{font-family:"Roboto Mono",ui-monospace,monospace}
+.top{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.top>div:first-child{flex:1 1 280px}
+.panel{background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:12px;box-shadow:0 1px 2px rgba(15,28,46,.06),0 10px 24px -16px rgba(15,28,46,.25);backdrop-filter:blur(6px)}
+.seg,.ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+button{font:600 12px Inter,sans-serif;color:var(--tx);background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:7px 11px;cursor:pointer}
+button:hover{border-color:var(--alt)}button[aria-pressed=true]{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+.app{display:grid;grid-template-columns:230px minmax(0,1fr) 290px;gap:12px;align-items:start}
+body[data-view=charts] .app{grid-template-columns:230px minmax(0,1fr) 420px}
+main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.sh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu)}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#clip{overflow:hidden;border-radius:8px}#stage{position:relative;aspect-ratio:1000/430;transform:scale(var(--z,1));transform-origin:50% 60%;transition:transform .3s}
+#tl{position:absolute;inset:0;width:100%;height:100%}
+.band{fill:none;stroke:var(--act);stroke-width:30;opacity:.1;stroke-linecap:round}.base{fill:none;stroke:var(--ln);stroke-width:3;stroke-linecap:round}
+.prog{fill:none;stroke:var(--act);stroke-width:4;stroke-linecap:round;stroke-dasharray:1 1;transition:stroke-dashoffset .9s cubic-bezier(.4,0,.2,1)}
+.hypl{fill:none;stroke:var(--hi);stroke-width:3;stroke-dasharray:7 7;animation:flow 1.2s linear infinite}.fan{fill:var(--hi);opacity:.13}
+.br{fill:none;stroke:var(--alt);opacity:.75}.br.h{stroke-dasharray:5 5}.bl{font:500 11px "Roboto Mono",monospace;fill:var(--alt)}
+.tick{stroke:var(--ln);stroke-width:2}.cn{stroke:var(--hi);stroke-width:1.3;stroke-dasharray:3 3}
+.nd{cursor:pointer}.nd .core{fill:var(--act);stroke:var(--pn);stroke-width:3;transition:r .25s}.nd.alt .core{fill:var(--alt)}.nd.hyp .core{fill:var(--pn);stroke:var(--hi);stroke-width:3}
+.nd .ring{fill:none;stroke:var(--act);opacity:0}.nd.alt .ring{stroke:var(--alt)}.nd.hyp .ring{stroke:var(--hi)}
+.nd.sel .ring{opacity:.9;animation:pulse 1.8s ease-out infinite}.nd:hover .core{r:11}.nd.sel .core{r:12}
+.nd text{font:600 11px Inter,sans-serif;fill:var(--tx);text-anchor:middle}
+@keyframes pulse{from{r:12;opacity:.9}to{r:26;opacity:0}}@keyframes flow{to{stroke-dashoffset:-28}}
+.cd{position:absolute;width:232px;background:var(--pn);border:1px solid var(--ln);border-left:3px solid var(--hi);border-radius:10px;padding:9px 11px;font-size:12px;box-shadow:0 8px 20px -10px rgba(15,28,46,.35);backdrop-filter:blur(6px);animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}.cd p{margin:4px 0}.kk{font:500 11px "Roboto Mono",monospace;color:var(--mu)}
+.pill{display:inline-block;margin-left:6px;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid currentColor}.pill.ok{color:var(--ok)}.pill.hi{color:var(--hi)}.pill.mu{color:var(--mu)}
+.tgs{display:flex;gap:4px;flex-wrap:wrap}.tg{font-size:11px;padding:1px 7px;border-radius:6px;background:color-mix(in srgb,var(--alt) 12%,transparent);color:var(--alt)}
+.pb{display:grid;grid-template-columns:1fr 60px 34px;gap:6px;align-items:center;font-size:11px;margin-top:3px}.pb i{height:6px;background:var(--alt);border-radius:3px;display:block;transition:width .8s}.pb em{font-style:normal;text-align:right}
+#gsec{position:relative}#net{width:100%;height:330px;display:block;cursor:grab;touch-action:none}
+#ncard{position:absolute;right:14px;top:44px;width:200px}
+.sw{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:13px;cursor:pointer}.sw input{accent-color:var(--alt)}
+input[type=range]{width:100%;accent-color:var(--alt)}label.z{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mu)}label.z input{width:90px}
+.spk{width:100%;height:auto;display:block}.gr{stroke:var(--ln);stroke-width:1}.ln{fill:none;stroke-width:2;stroke-linejoin:round}.ln.act{stroke:var(--act)}.ln.hyp{stroke:var(--hi);stroke-dasharray:4 3}.bandf{fill:var(--hi);opacity:.15}.mk{stroke:var(--hi);stroke-width:1.5}.dt{fill:var(--act)}
+.draw{stroke-dasharray:420;stroke-dashoffset:420;animation:dr 1.3s ease forwards}@keyframes dr{to{stroke-dashoffset:0}}
+.stat{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--ln);padding:6px 0;font-size:13px}.stat b{font-family:"Roboto Mono",monospace}
+.foot{margin-top:12px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:12px}.foot .bc{flex:1 1 300px;color:var(--mu)}.chip{padding:2px 9px;border:1px solid var(--ln);border-radius:99px;margin-right:4px;background:var(--bg)}
+#lst{margin:10px 0 0;padding-left:18px;font-size:13px}.off{display:none!important}
+#toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:13px;opacity:0;transition:opacity .3s;pointer-events:none}#toast.on{opacity:1}
+@media(max-width:980px){.app,body[data-view=charts] .app{grid-template-columns:1fr}.cd{position:static;width:auto;margin-top:8px}#cn{display:none}#stage{aspect-ratio:1000/430;margin-bottom:6px}#ncard{position:static;width:auto;margin-top:6px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body data-view="timeline">
+<header class="top">
+<div><h1>EVOLUÇÃO CLÍNICA MULTIDIMENSIONAL</h1><div class="ctx">Caso clínico: ELA · <span class="mono">CASO-000457</span> · dados sintéticos, sem identificação</div></div>
+<div class="seg" id="tabs"><button data-v="graphs" aria-pressed="false">Grafos</button><button data-v="charts" aria-pressed="false">Gráficos</button><button data-v="timeline" aria-pressed="true">Linha do tempo</button></div>
+<div class="ctl"><button id="b3d" aria-pressed="true">Navegação 3D</button><label class="z">Zoom <input type="range" id="zm" min="60" max="160" value="100" aria-label="Zoom"><output id="zo" class="mono">100%</output></label><button id="play">▶ Reproduzir</button><button id="tm">Tema</button><button id="ex">Exportar</button></div>
+</header>
+<div class="app">
+<aside class="panel"><h2>Filtragem e complexidade</h2>
+<h3>Camadas</h3>
+<label class="sw"><input type="checkbox" data-l="obs" checked>Observador</label><label class="sw"><input type="checkbox" data-l="metas" checked>Metas</label><label class="sw"><input type="checkbox" data-l="sint" checked>Sintomas</label><label class="sw"><input type="checkbox" data-l="marc" checked>Marcadores ativos</label>
+<h3 style="margin-top:12px">Dados</h3>
+<label class="sw"><input type="checkbox" data-s="gsec" checked>Grafos</label><label class="sw"><input type="checkbox" data-s="charts" checked>Gráficos</label><label class="sw"><input type="checkbox" data-s="tlsec" checked>Linhas do tempo</label><label class="sw"><input type="checkbox" id="mk" checked>Destacar marcadores do ano</label>
+<h3 style="margin-top:12px">Complexidade da rede: <span id="cxo" class="mono">100%</span></h3><input type="range" id="cx" min="20" max="100" value="100" aria-label="Complexidade">
+<h3 style="margin-top:14px">Protocolo de referência</h3><p class="sm" style="margin:0">Especialidade: Neurologia. Critérios das diretrizes da sociedade, do Ministério da Saúde e da OMS; <b>validar a versão vigente</b>. Rotas experimentais ficam marcadas como não validadas.</p>
+<p class="sm" style="color:var(--hi)">Apoio à decisão. Probabilidades hipotéticas, sem valor diagnóstico.</p></aside>
+<main>
+<section class="panel" id="tlsec"><div class="sh"><h2 id="ah">Análise detalhada: Ano 5</h2>
+<div class="lg"><span><i style="background:var(--act)"></i>Rota ativa</span><span><i style="background:var(--alt)"></i>Rota alternativa</span><span><i style="background:var(--hi)"></i>Hipotético e incerteza</span></div></div>
+<div id="clip"><div id="stage"><svg id="tl" viewBox="0 0 1000 430" role="img" aria-label="Linha do tempo clínica do ano 1 ao ano 7"></svg>
+<div class="cd" id="cvar" style="left:2%;top:3%"></div><div class="cd" id="csel"></div></div></div>
+<ol id="lst" class="off"></ol></section>
+<section class="panel" id="gsec"><div class="sh"><h2>Rede multidimensional</h2><span class="sm">Arraste para girar. Toque num nó para ir ao ano dele.</span></div>
+<canvas id="net" aria-label="Grafo 3D de metas, sintomas, tratamentos e marcadores"></canvas>
+<div class="cd" id="ncard"><b>Complexidade: genética e fatores ambientais</b><p class="sm" id="nst" style="margin:4px 0 0"></p></div></section>
+</main>
+<aside class="panel" id="charts"><h2>Relações e insights</h2>
+<h3>Escala funcional (índice sintético)</h3><svg class="spk" id="c1" viewBox="0 0 240 96"></svg>
+<h3 style="margin-top:8px">Neurofilamento (relativo, sintético)</h3><svg class="spk" id="c2" viewBox="0 0 240 96"></svg>
+<div id="stats" style="margin-top:8px"></div></aside>
+</div>
+<footer class="panel foot"><b>Filtros ativos:</b><span id="chips"></span><span class="bc" id="bc"></span>
+<span class="seg"><button id="qg" title="Ir para Grafos">Grafos</button><button id="ql" aria-pressed="false" title="Lista de eventos">Lista</button><button id="qi" title="Aproximar">＋</button><button id="qo" title="Afastar">－</button></span></footer>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],NS="http://www.w3.org/2000/svg";
+const sv=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e};
+const h=(t,c,x,p)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;if(p)p.appendChild(e);return e};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),2600)};
+const ST={ok:["Conforme protocolo","ok"],dv:["Desvio justificado","hi"],ab:["Decisão em aberto","hi"],hp:["Hipotético","mu"]};
+const Y=[
+{t:"Início do tratamento A",k:"act",s:"ok",pr:100,c:"Diagnóstico estabelecido pelos critérios clínicos da especialidade.",p:"Avaliação multidisciplinar e linha de base funcional e respiratória.",tg:["Metas funcionais","Sintomas","Marcadores"]},
+{t:"Seguimento e ajuste de dose",k:"act",s:"ok",pr:94,c:"Reavaliação periódica conforme a diretriz.",p:"Monitorar função respiratória, nutrição e eventos adversos.",tg:["Marcadores","Sintomas"]},
+{t:"Análise de variância 2",k:"alt",s:"dv",pr:86,c:"Trajetória fora da faixa esperada: desvio registrado e justificado.",p:"Documentar o desvio e antecipar a reavaliação.",tg:["Metas funcionais","Sintomas","Marcadores"]},
+{t:"Reavaliação multidisciplinar",k:"act",s:"ok",pr:79,c:"Revisão de metas com equipe e família.",p:"Atualizar plano de suporte e metas funcionais.",tg:["Metas funcionais","Observador"]},
+{t:"Progressão: opção terapêutica B",k:"crit",s:"ab",pr:58,c:"Progressão documentada por critério funcional e marcador.",p:"Discutir opções com equipe e paciente; registrar decisão e consentimento.",tg:["Opção 1","Opção 2","Opção 3"],alt:[["Opção B",58],["Opção C (experimental, não validada)",27],["Manter A",15]]},
+{t:"Estabilização: ajuste de metas",k:"act",s:"hp",h:1,pr:63,c:"Projeção se a opção B for adotada.",p:"Reavaliar metas e suporte em intervalo definido pelo protocolo.",tg:["Metas funcionais","Sintomas"]},
+{t:"Reavaliação projetada",k:"act",s:"hp",h:1,pr:55,c:"Projeção de longo prazo, incerteza crescente.",p:"Reavaliar conforme evolução real e novos dados.",tg:["Marcadores","Metas funcionais"]}];
+const S={sel:5,lay:{obs:1,metas:1,sint:1,marc:1},cx:100,zm:100,spin:1,mark:1,list:0,t:null};
+const P0="M50,385 C260,395 430,330 560,262 S800,170 950,128",svg=$("#tl"),T=Y.map((_,i)=>.03+i*.157);let PT=[],prog,first=true;
+function build(){svg.textContent="";const d=sv("defs",{},svg),f=sv("filter",{id:"gl",x:"-60%",y:"-60%",width:"220%",height:"220%"},d);sv("feGaussianBlur",{stdDeviation:3,result:"b"},f);const m=sv("feMerge",{},f);sv("feMergeNode",{in:"b"},m);sv("feMergeNode",{in:"SourceGraphic"},m);
+const base=sv("path",{d:P0,class:"base"},svg),L=base.getTotalLength(),pt=t=>base.getPointAtLength(L*t),pn=(t,o)=>{const a=pt(t-.01),b=pt(t+.01),dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1,p=pt(t);return{x:p.x-dy/n*o,y:p.y+dx/n*o}};
+sv("path",{d:P0,class:"band"},svg);PT=T.map(pt);
+const up=[],lo=[];for(let t=T[4];t<=1.0001;t+=.03){const o=(t-T[4])*230;up.push(pn(t,-o));lo.unshift(pn(t,o))}
+sv("polygon",{points:[...up,...lo].map(p=>p.x.toFixed(0)+","+p.y.toFixed(0)).join(" "),class:"fan"},svg);
+const hp=[];for(let t=T[4];t<=.995;t+=.02)hp.push(pt(t));sv("path",{d:"M"+hp.map(p=>p.x.toFixed(0)+","+p.y.toFixed(0)).join("L"),class:"hypl"},svg);
+prog=sv("path",{d:P0,class:"prog",pathLength:1,"stroke-dashoffset":1},svg);
+[{a:1,b:3.4,o:-80,l:"Ajuste de dose",p:18},{a:2,b:4.1,o:88,l:"Monitorização intensiva",p:22},{a:4,b:5.7,o:-100,l:"Opção C (exp.)",p:27,h:1},{a:4,b:5.7,o:95,l:"Manter A",p:15,h:1}].forEach(b=>{const A=pt(T[b.a]),E=pn(.03+b.b*.157,b.o);
+sv("path",{d:`M${A.x},${A.y}C${A.x+60},${A.y+(b.o<0?-30:30)} ${E.x-60},${E.y} ${E.x},${E.y}`,class:"br"+(b.h?" h":""),"stroke-width":1+b.p/14},svg);sv("circle",{cx:E.x,cy:E.y,r:4,fill:"var(--alt)"},svg);
+const t=sv("text",{x:E.x+(E.x>860?-8:8),y:E.y+4,class:"bl","text-anchor":E.x>860?"end":"start"},svg);t.textContent=b.l+" · "+b.p+"%"});
+const mp=sv("circle",{r:4,fill:"var(--hi)",filter:"url(#gl)"},svg);const an=sv("animateMotion",{dur:"7s",repeatCount:"indefinite",path:P0},mp);
+const cn=sv("g",{id:"cn"},svg);
+Y.forEach((r,i)=>{const p=PT[i],g=sv("g",{class:"nd "+r.k+(r.h?" hyp":""),tabindex:0,role:"button","aria-label":"Ano "+(i+1)+": "+r.t,transform:`translate(${p.x},${p.y})`},svg);
+sv("line",{x1:0,x2:0,y1:-18,y2:18,class:"tick",transform:"rotate(-20)"},g);sv("circle",{r:12,class:"ring"},g);sv("circle",{r:r.k==="crit"?10:8,class:"core",filter:"url(#gl)"},g);const tx=sv("text",{y:32},g);tx.textContent="Ano "+(i+1);
+g.onclick=()=>select(i+1);g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();select(i+1)}}})}
+function cardFill(c,r,y){c.textContent="";h("div","kk","Ano "+y+(r.h?" · projeção":""),c);const b=h("b","",r.t,c);h("span","pill "+ST[r.s][1],ST[r.s][0],b.parentNode);h("p","",  "Critério: "+r.c,c);h("p","","Padrão esperado: "+r.p,c);const g=h("div","tgs",null,c);r.tg.forEach(t=>h("span","tg",t,g));
+if(r.alt)r.alt.forEach(([n,p])=>{const w=h("div","pb",null,c);h("span","",n,w);h("i","",null,w).style.width=p+"%";h("em","",p+"%",w)})}
+function place(){const cn=$("#cn"),st=$("#stage"),c=$("#csel"),v=$("#cvar");if(!cn)return;cn.textContent="";if(getComputedStyle(c).position!=="absolute")return;
+const k=1000/st.clientWidth,p=PT[S.sel-1],L=Math.min(86,Math.max(15,p.x/10)),top=p.y>230?8:p.y+60;c.style.left=L+"%";c.style.top=top/4.3+"%";c.style.transform="translateX(-50%)";
+const ay=p.y>230?top+c.offsetHeight*k:top;sv("line",{x1:p.x,y1:p.y,x2:L*10,y2:ay,class:"cn"},cn);
+v.classList.toggle("off",S.sel<4);if(S.sel>=4){const q=PT[2];sv("line",{x1:q.x,y1:q.y,x2:20+v.offsetWidth*k/2,y2:3*4.3+v.offsetHeight*k,class:"cn"},cn)}}
+const O1=[92,88,81,70,58],J1=[58,54,51],O2=[1,1.1,1.5,1.9,2.4],J2=[2.4,2.5,2.5];
+function spark(el,o,pj,lo,hi,sel){const H=96,x=i=>14+i*(212/6),y=v=>H-12-(v-lo)/(hi-lo)*(H-26);el.textContent="";for(let g=0;g<3;g++)sv("line",{x1:14,x2:226,y1:12+g*35,y2:12+g*35,class:"gr"},el);
+const bd=pj.map((v,i)=>x(4+i)+","+y(v+i*(hi-lo)*.05)).concat(pj.map((v,i)=>x(4+i)+","+y(v-i*(hi-lo)*.05)).reverse());sv("polygon",{points:bd.join(" "),class:"bandf"},el);
+sv("path",{d:"M"+o.map((v,i)=>x(i)+","+y(v)).join("L"),class:"ln act"+(first?" draw":"")},el);sv("path",{d:"M"+pj.map((v,i)=>x(4+i)+","+y(v)).join("L"),class:"ln hyp"},el);
+sv("line",{x1:x(sel-1),x2:x(sel-1),y1:6,y2:H-8,class:"mk"},el);o.forEach((v,i)=>sv("circle",{cx:x(i),cy:y(v),r:i===sel-1?4:2.5,class:"dt"},el))}
+function select(y){y=Math.max(1,Math.min(7,y));S.sel=y;const r=Y[y-1];$$(".nd").forEach((g,i)=>g.classList.toggle("sel",i===y-1));prog.style.strokeDashoffset=1-T[y-1];
+$("#ah").textContent="Análise detalhada: Ano "+y;cardFill($("#csel"),r,y);cardFill($("#cvar"),Y[2],3);place();
+spark($("#c1"),O1,J1,40,100,y);spark($("#c2"),O2,J2,.8,3.2,y);first=false;
+const al=Y[4].alt.length-1+2,n=Y.filter(a=>a.s==="ok").length;
+$("#stats").innerHTML="";[["Probabilidade da rota ativa (hip.)",r.pr+"%"],["Etapas conformes ao protocolo",n+"/"+Y.length],["Desvios justificados","1"],["Rotas alternativas",String(al+1)],["Evidência vinculada","a vincular (PubMed)"]].forEach(([k,v])=>{const d=h("div","stat",null,$("#stats"));h("span","",k,d);h("b","",v,d)});
+$("#bc").textContent="Evolução Clínica Multidimensional › Caso clínico ELA › Linha do tempo › Ano "+y;
+$("#lst").textContent="";Y.forEach((a,i)=>h("li","",`Ano ${i+1}: ${a.t} · ${ST[a.s][0]} · ${a.pr}%`,$("#lst")));netInfo()}
+/* ---- rede 3D ---- */
+const CAT={metas:["Metas",["Mobilidade","Deglutição","Comunicação","Autonomia","Respiração","Qualidade de vida"]],sint:["Sintomas",["Fraqueza","Fasciculações","Disfagia","Dispneia","Fadiga","Dor"]],trat:["Tratamentos",["Tratamento A","Opção B","Opção C","Suporte ventilatório","Fonoterapia","Nutrição"]],marc:["Marcadores",["Lab results","Neurofilamento","CVF","Peso","Creatinina","Biomarcador"]],gen:["Genética e ambiente",["SOD1","C9orf72","Ambiente","Idade","Hist. familiar","Exposições"]],obs:["Observador",["Nota 1","Nota 2","Nota 3","Nota 4","Nota 5","Nota 6"]]};
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,NN=[],EE=[];
+Object.entries(CAT).forEach(([k,[nm,ls]],i)=>{const a=i*Math.PI/3,hx=Math.cos(a)*150,hz=Math.sin(a)*150,hy=(i%2?1:-1)*35,hub={k,hub:1,l:nm,x:hx,y:hy,z:hz,yr:0,o:-1};NN.push(hub);ls.forEach((l,j)=>{const n={k,l,x:hx+(rnd()-.5)*130,y:hy+(rnd()-.5)*110,z:hz+(rnd()-.5)*130,yr:1+Math.floor(rnd()*7),o:j};NN.push(n);EE.push([hub,n])})});
+for(let i=0;i<26;i++){const a=NN[Math.floor(rnd()*NN.length)],b=NN[Math.floor(rnd()*NN.length)];if(a!==b&&!a.hub&&!b.hub)EE.push([a,b])}
+const G={yaw:.5,pit:.35,drag:null,mx:0},cv=$("#net"),x=cv.getContext("2d"),cvar=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const shown=n=>(n.hub||n.o<Math.ceil(S.cx/100*6))&&(S.lay[n.k]!==0);
+function netInfo(){const v=NN.filter(shown),e=EE.filter(([a,b])=>shown(a)&&shown(b));$("#nst").textContent=v.length+" nós e "+e.length+" relações visíveis. Nós do ano "+S.sel+" em destaque."}
+function loop(t){requestAnimationFrame(loop);const d=devicePixelRatio||1,W=cv.clientWidth*d,H=cv.clientHeight*d;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+if(S.spin&&!G.drag&&!matchMedia("(prefers-reduced-motion:reduce)").matches)G.yaw+=.003;const cy=Math.cos(G.yaw),sy=Math.sin(G.yaw),cp=Math.cos(G.pit),sp=Math.sin(G.pit),z=S.zm/100;
+const P=n=>{const a=n.x*cy+n.z*sy,b=n.z*cy-n.x*sy,y=n.y*cp-b*sp,q=n.y*sp+b*cp,f=Math.min(W/430,H/230)*z*500/(500+q);return{x:W/2+a*f,y:H/2+y*f*1.05,s:f,q}};
+NN.forEach(n=>n.p=P(n));const A=cvar("--act"),B=cvar("--alt"),M=cvar("--mu"),L=cvar("--ln"),X=cvar("--tx");x.clearRect(0,0,W,H);
+const hl=n=>S.mark&&!n.hub&&n.yr===S.sel;
+EE.forEach(([a,b])=>{if(!shown(a)||!shown(b))return;const on=hl(a)||hl(b);x.globalAlpha=on?.65:.3;x.strokeStyle=on?A:B;x.lineWidth=(on?1.8:1)*d;x.beginPath();x.moveTo(a.p.x,a.p.y);x.lineTo(b.p.x,b.p.y);x.stroke()});
+NN.filter(shown).sort((a,b)=>b.p.q-a.p.q).forEach(n=>{const on=hl(n),r=(n.hub?7:on?6+Math.sin(t/260)*1.2:4)*n.p.s*d*.9;x.globalAlpha=Math.max(.45,Math.min(1,1-n.p.q/600));x.fillStyle=on?A:n.hub?X:B;x.beginPath();x.arc(n.p.x,n.p.y,r,0,7);x.fill();
+if(n.hub||on){x.globalAlpha=1;x.fillStyle=X;x.font=(n.hub?600:500)+" "+Math.max(10,11*n.p.s*d*.9)+"px Inter,sans-serif";x.fillText(n.l,n.p.x+r+4*d,n.p.y+4*d)}});
+x.globalAlpha=1;x.fillStyle=M;x.font=11*d+"px 'Roboto Mono',monospace";x.fillText("Eixo temporal 3D  10 · 20 · 30 · 40 · 50",16*d,H-12*d);x.textAlign="right";x.fillText("Eixo metas evolutivas",W-16*d,H-12*d);x.textAlign="left";
+x.strokeStyle=L;x.lineWidth=d;x.beginPath();x.moveTo(16*d,H-26*d);x.lineTo(W-16*d,H-26*d);x.stroke()}
+cv.onpointerdown=e=>{G.drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing"};
+cv.onpointermove=e=>{if(!G.drag)return;const dx=e.clientX-G.drag.x,dy=e.clientY-G.drag.y;G.yaw+=dx*.008;G.pit=Math.max(-1.2,Math.min(1.2,G.pit+dy*.006));G.drag.m+=Math.abs(dx)+Math.abs(dy);G.drag.x=e.clientX;G.drag.y=e.clientY};
+cv.onpointerup=e=>{const m=G.drag&&G.drag.m;G.drag=null;cv.style.cursor="grab";if(m<5){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,px=(e.clientX-r.left)*d,py=(e.clientY-r.top)*d;let best=null,bd=18*d;NN.filter(n=>shown(n)&&!n.hub).forEach(n=>{const k=Math.hypot(n.p.x-px,n.p.y-py);if(k<bd){bd=k;best=n}});if(best)select(best.yr)}};
+/* ---- controles ---- */
+$$("#tabs button").forEach(b=>b.onclick=()=>{document.body.dataset.view=b.dataset.v;$$("#tabs button").forEach(x=>x.setAttribute("aria-pressed",x===b));setTimeout(place,50)});
+$("#b3d").onclick=function(){S.spin=!S.spin;this.setAttribute("aria-pressed",!!S.spin)};
+const zoom=v=>{S.zm=Math.max(60,Math.min(160,v));$("#zm").value=S.zm;$("#zo").textContent=S.zm+"%";$("#stage").style.setProperty("--z",Math.max(1,S.zm/100));setTimeout(place,320)};
+$("#zm").oninput=e=>zoom(+e.target.value);$("#qi").onclick=()=>zoom(S.zm+10);$("#qo").onclick=()=>zoom(S.zm-10);
+$("#cx").oninput=e=>{S.cx=+e.target.value;$("#cxo").textContent=S.cx+"%";netInfo();chips()};
+$$("[data-l]").forEach(c=>c.onchange=()=>{S.lay[c.dataset.l]=c.checked?1:0;netInfo();chips()});
+$$("[data-s]").forEach(c=>c.onchange=()=>{$("#"+c.dataset.s).classList.toggle("off",!c.checked);chips();setTimeout(place,50)});
+$("#mk").onchange=e=>{S.mark=e.target.checked?1:0};
+$("#ql").onclick=function(){S.list=!S.list;$("#lst").classList.toggle("off",!S.list);this.setAttribute("aria-pressed",!!S.list)};
+$("#qg").onclick=()=>$("#gsec").scrollIntoView({behavior:"smooth"});
+$("#play").onclick=function(){if(S.t){clearInterval(S.t);S.t=null;this.textContent="▶ Reproduzir";return}this.textContent="⏸ Pausar";select(1);S.t=setInterval(()=>{if(S.sel>=7){clearInterval(S.t);S.t=null;$("#play").textContent="▶ Reproduzir";return}select(S.sel+1)},1500)};
+$("#tm").onclick=()=>{const r=document.documentElement,d=getComputedStyle(r).colorScheme==="dark";r.dataset.theme=d?"light":"dark"};
+$("#ex").onclick=async()=>{const j=JSON.stringify(Y.map((a,i)=>({ano:i+1,etapa:a.t,status:ST[a.s][0],probabilidade_hipotetica:a.pr})),null,1);try{await navigator.clipboard.writeText(j);toast("Linha do tempo copiada (JSON)")}catch(e){toast("Não foi possível copiar neste ambiente")}};
+function chips(){const c=$("#chips");c.textContent="";[["obs","Observador"],["metas","Metas"],["sint","Sintomas"],["marc","Marcadores"]].forEach(([k,n])=>{if(S.lay[k])h("span","chip",n,c)});h("span","chip","Complexidade "+S.cx+"%",c)}
+addEventListener("keydown",e=>{if(e.target.matches("input,textarea"))return;if(e.key==="ArrowRight")select(S.sel+1);if(e.key==="ArrowLeft")select(S.sel-1)});
+addEventListener("resize",place);
+build();select(5);chips();requestAnimationFrame(loop);
+</script></body></html>
