@@ -11,19 +11,19 @@ Plataforma de gestao de casos clinicos, estudos e pesquisa em saude, com linha d
 |---|---|
 | `legacy/` | Prototipos antigos com dados ficticios (nao servidos; nao usar em producao) |
 | `.github/workflows/` | CI (Node 22 e 24, varredura de credenciais), release com .zip, **publicação automática na VPS a cada push na `main`**, backup externo cifrado e verificação do domínio |
-| `deploy/` | `set-keys.sh` (envia chaves para o segredo `CLINIGRAPH_ENV`), `configurar.sh` (assistente de chaves na VPS), `diagnostico.sh` (testa cada provedor de IA) |
+| `deploy/` | mesmo modelo do appet: `vps-preparar.sh` (instala/atualiza na VPS), `clinigraph.service`, `clinigraph-backup.sh` e `clinigraph-restaurar.sh`, `clinigraph-admin.sh`, `set-keys.sh` (segredo `CLINIGRAPH_ENV`), `configurar.sh` (assistente de chaves), `diagnostico.sh` (confere tudo e testa cada IA) |
 | `web/macos.html` | Interface simplificada estilo macOS: janelas (fechar, minimizar, ampliar, arrastar), dock com icones low poly, prompt unico com IA e mapa em 4 formatos (fluxograma, mapa mental, grafico, 3D simples). Acesse em `/macos.html` |
 | `server/` | API Node/Express: casos, eventos, analise por IA, literatura, Agora, consentimentos |
 | `server/deid.js` | Remocao de identificadores (CPF, CNS, e-mail, telefone, nomes, datas -> D0, D1...) |
 | `server/ai-router.js` | Failsafe de IA: Claude -> Gemini -> OpenAI -> Pollinations, com timeout e desidentificacao previa |
 | `db/` | Schema Postgres com RLS, auditoria imutavel, consentimentos; shim e papeis para uso local |
-| `scripts/` | `vps-install.sh` (instalacao, verificacao e atualizacao no VPS), `github-setup.sh` (publicar no GitHub), `install.sh` (desenvolvimento local), `create-user.js`, `seed-demo.js` (mensagens de teste) |
+| `scripts/` | `github-setup.sh` (publicar no GitHub), `install.sh` (desenvolvimento local com Docker), `create-user.js`, `seed-demo.js` (mensagens de teste) |
 | `docs/` | Arquitetura, API e checklist LGPD |
 | `Dockerfile`, `docker-compose.yml` | Banco local (pgvector) e app em container |
 
 ## Publicacao (clinigraph.m3d.pro)
-Mesmo modelo do appet: push na `main` -> testes -> GitHub Actions copia o codigo para a VPS dos apps m3d.pro e roda `scripts/vps-install.sh`
-(Node privado, PostgreSQL com pgvector, porta livre a partir de 3200, nginx existente com HTTPS, backup diario), sem mexer nos outros apps.
+Mesmo modelo do appet: push na `main` -> testes -> GitHub Actions copia o codigo para a VPS dos apps m3d.pro e roda `deploy/vps-preparar.sh`
+(`/opt/clinigraph`, porta propria a partir de 3200, PostgreSQL com pgvector, nginx existente com `clinigraph.m3d.pro.conf` e HTTPS, backup diario), sem mexer nos outros apps.
 Precisa do DNS `clinigraph.m3d.pro -> 159.223.22.82` e do segredo `VPS_SSH_KEY`; as chaves vao no segredo `CLINIGRAPH_ENV`, que aceita o mesmo
 conteudo do `.env` do appet (`bash deploy/set-keys.sh ../appet/server/.env`). Passo a passo em [`docs/DEPLOY.md`](docs/DEPLOY.md).
 

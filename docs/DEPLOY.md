@@ -1,107 +1,86 @@
 # Publicação em clinigraph.m3d.pro
 
-O CliniGraph usa o mesmo modelo de publicação do **appet**: cada push na `main` do repositório
-[`LACibermedicina/clinigraph`](https://github.com/LACibermedicina/clinigraph) roda os testes e publica na VPS
-dos apps m3d.pro (padrão `159.223.22.82`) pelo GitHub Actions. Nada é instalado à mão.
+O CliniGraph segue o mesmo modelo do **appet**: cada push na `main` de
+[`LACibermedicina/clinigraph`](https://github.com/LACibermedicina/clinigraph) roda os testes e o GitHub Actions
+publica na VPS dos apps m3d.pro (`159.223.22.82`) com `deploy/vps-preparar.sh`.
 
-## 1. Uma vez só
-
-### DNS
-Crie um registro **A**: `clinigraph.m3d.pro → 159.223.22.82` (o mesmo IP do `appet.m3d.pro`).
-Se usar Cloudflare, deixe a nuvem **cinza** (sem proxy) até o certificado ser emitido.
-
-### Segredos do repositório (Settings > Secrets and variables > Actions)
-| Segredo | Obrigatório | Conteúdo |
+## Como fica na VPS (lado a lado com o appet)
+| | appet | CliniGraph |
 |---|---|---|
-| `VPS_SSH_KEY` | sim | a mesma chave privada SSH usada no appet (`VPS_SSH_KEY` de lá) |
-| `CLINIGRAPH_ENV` | não | chaves no formato `.env`: IA, Agora, e-mail, NCBI. **Pode ser o mesmo conteúdo do `APPET_ENV`**: os nomes do appet são aceitos |
-| `BACKUP_PASSWORD` | não | liga o backup externo cifrado (veja a seção 4) |
+| Pasta | `/opt/appet` | `/opt/clinigraph` |
+| Script | `deploy/vps-preparar.sh` | `deploy/vps-preparar.sh` |
+| Configuração | `/opt/appet/server/.env` | `/opt/clinigraph/.env` (só root, 600) + `/opt/clinigraph/.env.admin` (superusuário do banco, só root) |
+| Porta interna (127.0.0.1) | primeira livre a partir de **3100** | primeira livre a partir de **3200** (fica gravada em `PORT=` no `.env`) |
+| Serviço | `appet.service` | `clinigraph.service` (usuário `clinigraph`, isolado: só escreve em `storage/`) |
+| Proxy reverso | `/etc/nginx/sites-available/appet.m3d.pro.conf` | `/etc/nginx/sites-available/clinigraph.m3d.pro.conf` |
+| HTTPS | certbot `--webroot` | certbot `--webroot` |
+| Registros de acesso (190 dias) | `/var/log/nginx/appet.access.log` | `/var/log/nginx/clinigraph.access.log` |
+| Dados | `server/data.json`, `server/uploads/` | PostgreSQL (banco `clinigraph`, com pgvector) + `/opt/clinigraph/storage/` |
+| Backup diário | 03:30 → `/opt/appet/backups` | 03:40 → `/opt/clinigraph/backups` |
+| Segredo de chaves | `APPET_ENV` | `CLINIGRAPH_ENV` |
+| Node.js | do sistema (≥ 20) | do sistema se for ≥ 22; senão um Node 24 só dele em `/opt/clinigraph/node` |
 
-Variáveis opcionais (aba *Variables*): `VPS_HOST`, `VPS_USER`, `VPS_PORT`, `DOMINIO` (padrão `clinigraph.m3d.pro`), `EMAIL_CERT`.
+O arquivo do nginx tem só o `server_name clinigraph.m3d.pro`: os outros sites não são alterados. Se a
+configuração ficar inválida, o script restaura a anterior e para.
 
-Para reaproveitar as chaves do appet a partir da sua máquina (`gh auth login` antes):
-```bash
-bash deploy/set-keys.sh ../appet/server/.env    # envia para CLINIGRAPH_ENV e dispara a publicação
-```
-O script não envia senhas de banco, JWT, porta nem `PUBLIC_URL` (são da VPS) e ignora linhas vazias.
-Chaves de Stripe e outras que o CliniGraph não usa são guardadas, mas não fazem nada.
+## O `.env` do CliniGraph
+Na 1ª vez o script copia `.env.example` e grava as características de produção, que ele mesmo mantém:
 
-### Compatibilidade com o `.env` do appet
-| appet | CliniGraph |
+| Chave | Valor na VPS |
 |---|---|
-| `AI_ORDER=claude,gemini,openai,pollinations` | aceito; tem prioridade sobre `AI_PROVIDER_ORDER` quando vem pelo segredo |
-| `claude` na ordem | igual a `anthropic` |
-| `CLAUDE_MODEL` | aceito no lugar de `ANTHROPIC_MODEL` |
-| `GEMINI_FALLBACK_MODELS`, `OPENAI_ALT_*` | aceitos (modelos reserva do Gemini e 2º provedor compatível com OpenAI) |
-| `pollinations_free` (anônimo, ligado por padrão no appet) | **desligado** aqui: só com `AI_POLLINATIONS_ANON=true`, por serem dados clínicos |
-| `SMTP_*`, `MAIL_FROM`, `ADMIN_EMAILS`, `AGORA_*` | mesmos nomes |
+| `PORT` | 3200 (ou a próxima livre), só na 1ª vez |
+| `HOST` | `127.0.0.1` |
+| `PUBLIC_URL` | `https://clinigraph.m3d.pro` |
+| `NODE_ENV` / `TRUST_PROXY` | `production` / `1` (atrás do nginx) |
+| `AUTH_MODE` | `local` |
+| `STORAGE_DIR` | `/opt/clinigraph/storage` |
+| `DATABASE_URL` | `postgres://app_user:…@127.0.0.1:<porta do PostgreSQL>/clinigraph` (papel sem superusuário: o RLS vale) |
+| `APP_DB_PASSWORD`, `JWT_SECRET` | gerados uma vez com `openssl rand` |
+| `ALLOW_AI_FILE_TRANSCRIPTION`, `AI_POLLINATIONS_ANON` | `false` (dados clínicos) |
 
-## 2. A cada push na `main`
-O workflow **Publicar na VPS** (`.github/workflows/deploy.yml`):
-1. roda `npm test` e confere a sintaxe dos scripts;
-2. copia o código para `/opt/clinigraph` (rsync; não toca em chaves, banco nem arquivos dos casos);
-3. envia `CLINIGRAPH_ENV` (se existir) e roda `scripts/vps-install.sh`, que confere cada etapa (✔ ok, ! aviso, ✘ falha) e falha o workflow se algo der errado.
+O resto (IA, Agora, e-mail, NCBI, `ADMIN_EMAILS`) vem do segredo `CLINIGRAPH_ENV`. Como no appet, o segredo
+**substitui o `.env` inteiro**, menos as chaves da tabela acima, que nunca vêm dele.
+O superusuário do banco (`ADMIN_DATABASE_URL`) nunca entra no `.env` do app: fica em `.env.admin`, usado só pelo `clinigraph-admin`.
 
-Pode rodar à mão: *Actions > Publicar na VPS > Run workflow*.
+Nomes do appet aceitos: `AI_ORDER` (com `claude`), `CLAUDE_MODEL`, `GEMINI_FALLBACK_MODELS`, `OPENAI_ALT_*`, `SMTP_*`, `MAIL_FROM`, `AGORA_*`.
+O Pollinations anônimo (`pollinations_free`) só funciona com `AI_POLLINATIONS_ANON=true`.
 
-### O que o instalador faz na VPS compartilhada
-| Etapa | O que faz | Cuidado com os outros apps |
-|---|---|---|
-| Node.js | usa o Node do sistema se for ≥ 22; senão instala o Node 24 em `/opt/clinigraph-node` (checagem SHA-256) | o Node do sistema (usado pelo appet) não é trocado |
-| PostgreSQL + pgvector | instala se faltar e usa o cluster ativo (detecta a porta) | não reinicia o PostgreSQL |
-| Porta | a primeira livre a partir de **3200**, só na 1ª vez; fica gravada | nunca pega porta em uso |
-| Banco | banco `clinigraph`, papel `app_user` sem superusuário e sem bypass de RLS, migrações `db/*` com controle | banco separado |
-| Serviço | `clinigraph.service` com isolamento (ProtectSystem=strict etc.), só em 127.0.0.1 | — |
-| Proxy e HTTPS | usa o nginx (ou Caddy) que já estiver rodando; grava só `clinigraph.conf`; certificado por `certbot --webroot` | não mexe no site padrão nem nos outros sites; se a configuração ficar inválida, restaura a anterior |
-| Firewall | se o ufw já estiver ativo, libera SSH, 80 e 443; se estiver desligado, **não liga** (use `--firewall`) | não fecha portas de outros apps |
-| Registros de acesso | `/var/log/nginx/clinigraph.access.log`, 190 dias (Marco Civil, art. 15) | — |
-| Backup | diário às 03:40: banco, arquivos dos casos e configuração em `/var/backups/clinigraph` (14 diários + 1 por mês por 6 meses) | horário diferente do appet (03:30) |
+## Configuração no GitHub (uma vez)
+- DNS: registro **A** `clinigraph.m3d.pro → 159.223.22.82` (Cloudflare com nuvem cinza até o certificado sair).
+- Segredos: `VPS_SSH_KEY` (o mesmo do appet), `CLINIGRAPH_ENV` (opcional), `BACKUP_PASSWORD` (opcional).
+- Variáveis opcionais: `VPS_HOST`, `VPS_USER`, `VPS_PORT`, `VPS_DIR`, `DOMINIO`, `EMAIL_CERT`, `PORTA_APP`.
 
-## 3. Depois da primeira publicação (na VPS, como root)
+Reaproveitar as chaves do appet (na sua máquina, com `gh auth login`):
 ```bash
-clinigraph-admin user:create voce@exemplo.com pesquisador "Pesq. A1"   # pede a senha sem mostrar
-bash /opt/clinigraph/deploy/configurar.sh       # assistente de chaves (alternativa ao segredo CLINIGRAPH_ENV)
-bash /opt/clinigraph/deploy/diagnostico.sh      # testa cada provedor de IA de verdade
-bash /opt/clinigraph/scripts/vps-install.sh --check   # reverifica tudo, sem alterar nada
-journalctl -u clinigraph -f                     # logs
+bash deploy/set-keys.sh ../appet/server/.env   # grava CLINIGRAPH_ENV e dispara a publicação
 ```
-Se usar o `configurar.sh` e também o segredo `CLINIGRAPH_ENV`, o assistente copia as chaves para o segredo
-(com o `gh` logado); senão, o próximo deploy volta aos valores do segredo.
 
-Domínio e HTTPS também podem ser conferidos em *Actions > Verificar domínios*.
-
-## 4. Backups
-- Na VPS: `/var/backups/clinigraph/clinigraph-AAAAMMDD-HHMM.tar.gz` (só root), com `db.dump`, `storage.tar` e `etc/`.
-- Fora da VPS: o workflow **Backup externo** copia o mais recente todo dia às 04:25, cifra com AES-256 (`BACKUP_PASSWORD`)
-  e guarda por 30 dias. Como são dados de saúde, **ele não roda enquanto o repositório for público**, a menos que a variável
-  `PERMITIR_BACKUP_EM_REPO_PUBLICO=true` exista. O recomendado é tornar o repositório privado.
-- Restaurar (na VPS):
-  ```bash
-  mkdir /root/rest && tar -xzf /var/backups/clinigraph/clinigraph-AAAAMMDD-HHMM.tar.gz -C /root/rest
-  systemctl stop clinigraph
-  runuser -u postgres -- pg_restore --clean --if-exists -d clinigraph /root/rest/db.dump
-  tar -xf /root/rest/storage.tar -C /var/lib/clinigraph
-  systemctl start clinigraph
-  ```
-  Cópia externa: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in ARQUIVO.enc -out backup.tar.gz`.
-
-## 5. Instalação manual (outra VPS, sem GitHub Actions)
+## Na VPS (como root)
 ```bash
-git clone https://github.com/LACibermedicina/clinigraph /root/clinigraph
-bash /root/clinigraph/scripts/vps-install.sh --dry-run --domain clinigraph.m3d.pro     # mostra o que faria
-bash /root/clinigraph/scripts/vps-install.sh --from /root/clinigraph --domain clinigraph.m3d.pro --email voce@exemplo.com [--env chaves.env]
+clinigraph-admin user:create voce@exemplo.com pesquisador "Pesq. A1"   # primeiro usuário (pede a senha)
+bash /opt/clinigraph/deploy/diagnostico.sh     # confere serviço, banco, RLS, proxy, HTTPS, backup e cada IA
+bash /opt/clinigraph/deploy/configurar.sh      # assistente de chaves (copia para CLINIGRAPH_ENV se o gh estiver logado)
+journalctl -u clinigraph -f                    # logs
+clinigraph-restaurar [arquivo.tar.gz]          # restaura banco e arquivos dos casos (pede confirmação)
 ```
-Opções: `--env ARQ`, `--port N` (só na 1ª vez), `--firewall`, `--no-firewall`, `--no-nginx`, `--no-backup`, `--ask-keys`, `--repo URL --branch B`.
-`--update` atualiza código, dependências e banco e reinicia; `--check` só verifica.
+Instalação manual, sem GitHub Actions:
+```bash
+git clone https://github.com/LACibermedicina/clinigraph /opt/clinigraph
+cd /opt/clinigraph && bash deploy/vps-preparar.sh --dominio clinigraph.m3d.pro [--email voce@exemplo.com] [--porta 3200] [--env chaves.env]
+```
 
-## 6. Segurança e LGPD
-- Sem HTTPS, **não use com dados reais**. O PostgreSQL escuta só em localhost; o papel `clinigraph_admin` (superusuário) fica só em `/etc/clinigraph/admin.env` (root).
-- Os arquivos dos casos ficam no disco da VPS sem cifra própria: use disco cifrado ou armazenamento com criptografia em repouso.
-- A VPS é compartilhada com outros apps: um problema de segurança em qualquer um deles pode expor os dados do CliniGraph. Para uso com dados reais de pacientes, considere uma VPS dedicada.
-- Revogue e substitua qualquer chave que já tenha sido colada em chat, e-mail ou repositório. Antes de usar dados reais: parecer do CEP, base legal por caso, contratos com os provedores de IA e RIPD (ver `docs/LGPD-CHECKLIST.md`).
+## Backups
+- `/opt/clinigraph/backups/clinigraph-AAAAMMDD-HHMM.tar.gz` (só root): `db.dump`, `storage.tar`, `.env` e `.env.admin`. 14 diários + o primeiro de cada mês por 6 meses.
+- `clinigraph-restaurar` faz um backup do estado atual antes e não sobrescreve o `.env` (as senhas atuais continuam valendo).
+- Cópia externa (*Actions > Backup externo*): cifrada com `BACKUP_PASSWORD`, guardada 30 dias. Por serem dados de saúde, não roda enquanto o repositório for público, a menos que a variável `PERMITIR_BACKUP_EM_REPO_PUBLICO=true` exista.
 
-## 7. Problemas comuns
-- **DNS não aponta para a VPS** (ou Cloudflare com proxy laranja): o HTTPS fica para o próximo deploy; o workflow mostra o aviso.
-- **Portas 80/443 com outro programa** (nem nginx nem Caddy): configure nele `clinigraph.m3d.pro → http://127.0.0.1:PORTA` (a porta está em `/etc/clinigraph/clinigraph.env`).
-- **pgvector indisponível**: o script usa o repositório oficial do PostgreSQL (PGDG); se falhar, instale `postgresql-<versão>-pgvector` e rode de novo.
-- **Falha em uma migração**: o script para e mostra qual; corrija e publique de novo (as já aplicadas são puladas).
+## Segurança e LGPD
+- Sem HTTPS, não use com dados reais. Os arquivos dos casos não têm cifra própria em disco.
+- A VPS é compartilhada com outros apps: uma falha em qualquer um deles pode expor os dados do CliniGraph. Para pacientes reais, considere uma VPS dedicada.
+- Revogue chaves que já tenham passado por chat, e-mail ou repositório. Antes de dados reais: parecer do CEP, base legal, contratos com os provedores de IA e RIPD (`docs/LGPD-CHECKLIST.md`).
+
+## Problemas comuns
+- **DNS não aponta para a VPS**: o app sobe e o proxy é configurado; o HTTPS sai no próximo push.
+- **Portas 80/443 com outro programa** (nem nginx nem Caddy): configure nele `clinigraph.m3d.pro → http://127.0.0.1:<PORT do .env>`.
+- **pgvector indisponível**: o script adiciona o repositório oficial do PostgreSQL (PGDG) e tenta de novo.
+- **Falha numa migração**: o script para e mostra qual; as já aplicadas são puladas na próxima vez.

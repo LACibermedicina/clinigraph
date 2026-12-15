@@ -1,16 +1,18 @@
 # Publica o CliniGraph na VPS a cada push na main (ou à mão: Actions > "Publicar na VPS" > Run workflow).
-# Mesmo modelo do appet: copia o código para a VPS (rsync, sem tocar em chaves, banco ou arquivos dos casos)
-# e roda scripts/vps-install.sh, que na 1ª vez instala tudo (Node privado, PostgreSQL + pgvector, porta livre
-# a partir de 3200, nginx/Caddy existente + HTTPS) e nas seguintes só atualiza, migra o banco e reinicia.
+# Mesmo modelo do appet: copia server/, web/, db/, scripts/ e deploy/ para a VPS (rsync: não toca no .env,
+# nos arquivos dos casos, no Node privado nem nos backups) e roda deploy/vps-preparar.sh, que na 1ª vez instala
+# tudo (Node 22+, PostgreSQL + pgvector, porta própria a partir de 3200, proxy reverso + HTTPS) e nas seguintes
+# só atualiza, migra o banco e reinicia.
 #
 # Segredo OBRIGATÓRIO (Settings > Secrets and variables > Actions > Secrets):
-#   VPS_SSH_KEY      chave privada SSH com acesso de root à VPS (a mesma do appet e do revalida)
+#   VPS_SSH_KEY      chave privada SSH com acesso de root à VPS (a mesma do appet)
 # Segredos OPCIONAIS:
-#   CLINIGRAPH_ENV   chaves no formato .env (IA, Agora, e-mail...). Pode ser o mesmo conteúdo do APPET_ENV:
-#                    os nomes do appet são aceitos. Senhas do banco, JWT e porta são geradas na VPS e nunca vêm daqui.
+#   CLINIGRAPH_ENV   conteúdo do .env (chaves de IA, Agora, e-mail…). Aceita os nomes do appet. Porta, endereço,
+#                    senhas do banco e JWT são gerados e mantidos na VPS e nunca vêm daqui.
 #   BACKUP_PASSWORD  liga o backup externo cifrado (veja backup-externo.yml)
 # Variáveis OPCIONAIS (aba Variables), com estes padrões:
-#   VPS_HOST (159.223.22.82)  VPS_USER (root)  VPS_PORT (22)  DOMINIO (clinigraph.m3d.pro)  EMAIL_CERT (vazio)
+#   VPS_HOST (159.223.22.82)  VPS_USER (root)  VPS_PORT (22)  VPS_DIR (/opt/clinigraph)
+#   DOMINIO (clinigraph.m3d.pro)  EMAIL_CERT (e-mail para o Let's Encrypt)  PORTA_APP (3200, só na 1ª instalação)
 name: Publicar na VPS
 
 on:
@@ -30,9 +32,10 @@ env:
   HOST: ${{ vars.VPS_HOST || '159.223.22.82' }}
   USUARIO: ${{ vars.VPS_USER || 'root' }}
   PORTA_SSH: ${{ vars.VPS_PORT || '22' }}
-  PASTA: /opt/clinigraph
+  PASTA: ${{ vars.VPS_DIR || '/opt/clinigraph' }}
   DOMINIO: ${{ vars.DOMINIO || 'clinigraph.m3d.pro' }}
   EMAIL_CERT: ${{ vars.EMAIL_CERT || '' }}
+  PORTA_APP: ${{ vars.PORTA_APP || '' }}
 
 jobs:
   testar:
@@ -74,9 +77,10 @@ jobs:
       - name: Copiar o app para a VPS
         run: |
           $SSH "$SUDO mkdir -p '$PASTA' && (command -v rsync >/dev/null || ($SUDO apt-get update -qq && $SUDO apt-get install -y -qq rsync))"
-          rsync -az --delete --stats --rsync-path="$SUDO rsync" \
-            --exclude '.git/' --exclude 'node_modules/' --exclude '.env' --exclude 'storage/' --exclude 'legacy/' --exclude '.DS_Store' \
-            -e "ssh -i $HOME/.ssh/vps -p $PORTA_SSH" ./ "$USUARIO@$HOST:$PASTA/" | tail -8
+          # --delete vale só dentro das pastas de código enviadas; .env, storage/, node/ e backups/ ficam intactos
+          rsync -az --delete --stats --rsync-path="$SUDO rsync" --exclude 'node_modules/' --exclude '.DS_Store' \
+            -e "ssh -i $HOME/.ssh/vps -p $PORTA_SSH" \
+            server web db scripts deploy package.json package-lock.json .env.example "$USUARIO@$HOST:$PASTA/" | tail -8
 
       - name: Enviar chaves (se o segredo CLINIGRAPH_ENV existir)
         env:
@@ -86,10 +90,10 @@ jobs:
             printf '%s\n' "$CLINIGRAPH_ENV" | $SSH "umask 077; cat > /tmp/clinigraph.env"
             echo "ENV_ARG=--env /tmp/clinigraph.env" >> "$GITHUB_ENV"
           else
-            echo "Sem CLINIGRAPH_ENV: mantém as chaves que já estão na VPS (/etc/clinigraph/clinigraph.env)."
+            echo "Sem CLINIGRAPH_ENV: mantém o .env que já está na VPS ($PASTA/.env)."
           fi
 
-      - name: Instalar ou atualizar (banco, serviço, proxy reverso e HTTPS)
+      - name: Instalar ou atualizar, proxy reverso e HTTPS
         run: |
-          EXTRA=""; [ -n "$EMAIL_CERT" ] && EXTRA="--email $EMAIL_CERT"
-          $SSH "$SUDO bash '$PASTA/scripts/vps-install.sh' --from '$PASTA' --domain '$DOMINIO' $EXTRA ${ENV_ARG:-}"
+          EXTRA=""; [ -n "$EMAIL_CERT" ] && EXTRA="--email $EMAIL_CERT"; [ -n "$PORTA_APP" ] && EXTRA="$EXTRA --porta $PORTA_APP"
+          $SSH "cd '$PASTA' && $SUDO bash deploy/vps-preparar.sh --dominio '$DOMINIO' $EXTRA ${ENV_ARG:-}"

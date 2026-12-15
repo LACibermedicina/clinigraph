@@ -3,3 +3,6 @@
 !.env.example
 storage/
 node_modules/
+.env.admin
+node/
+backups/

@@ -14,4 +14,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git archive --format=zip --prefix=clinigraph3d/ -o "clinigraph3d-${GITHUB_REF_NAME}.zip" HEAD
-          gh release create "$GITHUB_REF_NAME" "clinigraph3d-${GITHUB_REF_NAME}.zip" scripts/vps-install.sh --generate-notes
+          gh release create "$GITHUB_REF_NAME" "clinigraph3d-${GITHUB_REF_NAME}.zip" deploy/vps-preparar.sh --generate-notes

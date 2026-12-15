@@ -11,6 +11,7 @@ env:
   HOST: ${{ vars.VPS_HOST || '159.223.22.82' }}
   USUARIO: ${{ vars.VPS_USER || 'root' }}
   PORTA_SSH: ${{ vars.VPS_PORT || '22' }}
+  PASTA: ${{ vars.VPS_DIR || '/opt/clinigraph' }}
 jobs:
   copiar:
     runs-on: ubuntu-latest
@@ -28,7 +29,7 @@ jobs:
           fi
           mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' > ~/.ssh/vps && chmod 600 ~/.ssh/vps
           ssh-keyscan -T 20 -p "$PORTA_SSH" -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
-          ULT=$(ssh -i ~/.ssh/vps -p "$PORTA_SSH" "$USUARIO@$HOST" "ls -1t /var/backups/clinigraph/clinigraph-*.tar.gz | head -1")
+          ULT=$(ssh -i ~/.ssh/vps -p "$PORTA_SSH" "$USUARIO@$HOST" "ls -1t $PASTA/backups/clinigraph-*.tar.gz | head -1")
           [ -n "$ULT" ] || { echo "::error::Nenhum backup na VPS."; exit 1; }
           scp -i ~/.ssh/vps -P "$PORTA_SSH" "$USUARIO@$HOST:$ULT" backup.tar.gz
           openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in backup.tar.gz -out "$(basename "$ULT").enc" -pass env:SENHA
