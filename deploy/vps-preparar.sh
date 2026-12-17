@@ -248,9 +248,12 @@ if [ "$MODO" = nginx ]; then
     if [ "$DNS_OK" -eq 1 ]; then
       command -v certbot >/dev/null 2>&1 || apt_instalar certbot
       if [ -n "$EMAIL" ]; then CB_MAIL=(-m "$EMAIL"); else CB_MAIL=(--register-unsafely-without-email); fi
-      if certbot certonly --webroot -w /var/www/html -d "$DOMINIO" --non-interactive --agree-tos "${CB_MAIL[@]}" >/dev/null 2>&1; then
+      if certbot certonly --webroot -w /var/www/html -d "$DOMINIO" --non-interactive --agree-tos "${CB_MAIL[@]}" > /tmp/clinigraph-certbot.log 2>&1; then
         escrever_conf; ok "HTTPS ativo (Let's Encrypt; renovação automática pelo certbot)"
-      else av "Não consegui o certificado agora (o DNS propagou? a porta 80 está aberta?). Roda de novo no próximo push."; fi
+      else
+        av "Não consegui o certificado. Motivo informado pelo certbot:"; grep -iE "error|detail|problem|timeout|unauthorized|refused" /tmp/clinigraph-certbot.log | tail -5 | sed 's/^/     /'
+        echo "     Teste: curl -I http://$DOMINIO/.well-known/acme-challenge/x  (deve responder 404 do nginx, não 301 nem erro de conexão)"
+      fi
     else av "Sem HTTPS por enquanto: o DNS de $DOMINIO ainda não aponta para esta VPS."; fi
   else ok "Certificado HTTPS já existente"; fi
   mkdir -p /etc/letsencrypt/renewal-hooks/deploy 2>/dev/null && printf '#!/bin/sh\nsystemctl reload nginx\n' > /etc/letsencrypt/renewal-hooks/deploy/recarregar-nginx.sh && chmod +x /etc/letsencrypt/renewal-hooks/deploy/recarregar-nginx.sh || true
