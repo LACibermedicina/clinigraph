@@ -181,6 +181,22 @@ install -d -m 0700 -o root -g root "$APP_DIR/backups"
 (cd "$APP_DIR" && PATH="$NODE_DIR:$PATH" npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error >/dev/null)
 find "$APP_DIR" -maxdepth 1 -mindepth 1 ! -name storage ! -name backups ! -name '.env' ! -name '.env.admin' -exec chown -R root:"$APP_USER" {} + -exec chmod -R go-w,g+rX {} +
 chmod 0750 "$APP_DIR"; chown root:"$APP_USER" "$APP_DIR"
+# A porta gravada precisa estar livre. Processo antigo do próprio CliniGraph: encerra. Outro programa: muda de porta.
+systemctl stop clinigraph >/dev/null 2>&1 || true
+pid_porta(){ ss -ltnpH "( sport = :$1 )" 2>/dev/null | grep -o 'pid=[0-9]*' | head -1 | cut -d= -f2; }
+if ocupada "$PORTA"; then
+  PID="$(pid_porta "$PORTA")"
+  if [ -n "$PID" ] && [ "$(readlink -f "/proc/$PID/cwd" 2>/dev/null)" = "$APP_DIR" ]; then
+    kill "$PID" 2>/dev/null || true; sleep 2; ocupada "$PORTA" && { kill -9 "$PID" 2>/dev/null || true; sleep 1; }
+    ok "Processo antigo do CliniGraph (pid $PID) encerrado; porta $PORTA liberada"
+  fi
+fi
+if ocupada "$PORTA"; then
+  PID="$(pid_porta "$PORTA")"; DONO="$( [ -n "$PID" ] && tr '\0' ' ' < "/proc/$PID/cmdline" 2>/dev/null | cut -c1-80 )"
+  NOVA="$(livre_a_partir $((PORTA + 1)))"
+  av "A porta $PORTA está em uso por outro programa (pid ${PID:-?}: ${DONO:-desconhecido}). O CliniGraph passa para a porta $NOVA."
+  gravar PORT "$NOVA"; PORTA="$NOVA"
+fi
 sed -e "s#__DIR__#$APP_DIR#g" -e "s#__USER__#$APP_USER#g" -e "s#__NODE__#$NODE#g" "$APP_DIR/deploy/clinigraph.service" > /etc/systemd/system/clinigraph.service
 systemctl daemon-reload
 systemctl enable clinigraph >/dev/null 2>&1
