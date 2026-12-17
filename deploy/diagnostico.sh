@@ -5,7 +5,7 @@
 set -uo pipefail
 APP=/opt/clinigraph ENVF=/opt/clinigraph/.env
 [ -r "$ENVF" ] || { echo "Sem acesso a $ENVF (rode como root, depois de deploy/vps-preparar.sh)."; exit 1; }
-NODE=$APP/node/bin/node; [ -x "$NODE" ] || NODE=$(command -v node)
+NODE=$APP/node/bin/node; [ -x "$NODE" ] || NODE=$(sed -n "s/^ExecStart=\([^ ]*\).*/\1/p" /etc/systemd/system/clinigraph.service)
 lerenv(){ { grep -E "^$1=" "$ENVF" || true; } | tail -1 | cut -d= -f2-; }
 PORTA=$(lerenv PORT); DOM=$(lerenv PUBLIC_URL); DOM=${DOM#https://}
 export PGPORT; PGPORT=$(lerenv DATABASE_URL | sed -E 's#.*@[^:/]+:([0-9]+)/.*#\1#')

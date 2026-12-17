@@ -53,14 +53,22 @@ else DNS_OK=1; ok "$DOMINIO -> $IP_VPS"; fi
 titulo "Node.js"
 for c in ss:iproute2 curl:curl rsync:rsync xz:xz-utils sha256sum:coreutils; do command -v "${c%%:*}" >/dev/null 2>&1 || apt_instalar "${c#*:}" ca-certificates; done
 versao(){ "$1" -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0; }
+# O serviço roda como "clinigraph", isolado de /root e /home (ProtectHome): um Node do nvm ou de pasta pessoal não serve.
+node_do_sistema(){
+  local c; c="$(command -v node 2>/dev/null || true)"; [ -n "$c" ] || return 1
+  c="$(readlink -f "$c")"
+  case "$c" in /root/*|/home/*) av "Ignorando o Node em $c (pasta pessoal; o serviço não tem acesso)."; return 1 ;; esac
+  [ "$(versao "$c")" -ge "$NODE_MIN" ] || return 1
+  echo "$c"
+}
 NODE=""
 if [ -x "$APP_DIR/node/bin/node" ] && [ "$(versao "$APP_DIR/node/bin/node")" -ge "$NODE_MIN" ]; then NODE="$APP_DIR/node/bin/node"
-elif command -v node >/dev/null 2>&1 && [ "$(versao "$(command -v node)")" -ge "$NODE_MIN" ]; then NODE="$(command -v node)"
+elif SIS="$(node_do_sistema)"; then NODE="$SIS"
 else
   # Node privado do CliniGraph, conferido por SHA-256; o Node do sistema (usado pelo appet) fica como está.
   case "$(uname -m)" in x86_64) ARQ=x64 ;; aarch64) ARQ=arm64 ;; *) erro "Arquitetura não suportada: $(uname -m)"; exit 1 ;; esac
   BASE="https://nodejs.org/dist/latest-v${NODE_MAJOR}.x"
-  av "Node do sistema é anterior ao $NODE_MIN: instalando Node $NODE_MAJOR só para o CliniGraph em $APP_DIR/node…"
+  av "Sem Node $NODE_MIN+ utilizável pelo serviço: instalando Node $NODE_MAJOR só para o CliniGraph em $APP_DIR/node…"
   LINHA="$(curl -fsSL "$BASE/SHASUMS256.txt" | grep -E " node-v[0-9.]+-linux-$ARQ\.tar\.xz$" | head -1)"
   [ -n "$LINHA" ] || { erro "Não encontrei o Node $NODE_MAJOR para linux-$ARQ."; exit 1; }
   TMP="$(mktemp -d)"; ARQV="${LINHA##* }"
