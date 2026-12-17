@@ -6,7 +6,7 @@ set -uo pipefail
 APP=/opt/clinigraph ENVF=/opt/clinigraph/.env
 [ -r "$ENVF" ] || { echo "Sem acesso a $ENVF (rode como root, depois de deploy/vps-preparar.sh)."; exit 1; }
 NODE=$APP/node/bin/node; [ -x "$NODE" ] || NODE=$(sed -n "s/^ExecStart=\([^ ]*\).*/\1/p" /etc/systemd/system/clinigraph.service)
-lerenv(){ { grep -E "^$1=" "$ENVF" || true; } | tail -1 | cut -d= -f2-; }
+lerenv(){ local v; v=$({ grep -hE "^$1=.+" /etc/m3d/comum.env 2>/dev/null || true; } | tail -1 | cut -d= -f2-); [ -n "$v" ] || v=$({ grep -E "^$1=" "$ENVF" || true; } | tail -1 | cut -d= -f2-); echo "$v"; }
 PORTA=$(lerenv PORT); DOM=$(lerenv PUBLIC_URL); DOM=${DOM#https://}
 export PGPORT; PGPORT=$(lerenv DATABASE_URL | sed -E 's#.*@[^:/]+:([0-9]+)/.*#\1#')
 ok(){ printf '  ✔ %s\n' "$*"; }; no(){ printf '  ✘ %s\n' "$*"; }; av(){ printf '  ! %s\n' "$*"; }
@@ -41,12 +41,15 @@ cd "$APP" || exit 1
 for p in anthropic gemini openai openai_alt pollinations pollinations_free; do
   r=$(ENVF="$ENVF" P="$p" timeout 60 "$NODE" -e '
     const fs = require("fs"), env = {};
-    for (const l of fs.readFileSync(process.env.ENVF, "utf8").split("\n")) { const m = l.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/); if (m) env[m[1]] = m[2]; }
+    for (const f of [process.env.ENVF, "/etc/m3d/comum.env"]) { if (!fs.existsSync(f)) continue;
+      for (const l of fs.readFileSync(f, "utf8").split("\n")) { const m = l.match(/^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/); if (m && (m[2] || !env[m[1]])) env[m[1]] = m[2]; } }
     delete env.AI_ORDER; env.AI_PROVIDER_ORDER = process.env.P; env.AI_TIMEOUT_MS = "25000";
     require("./server/ai-router").complete("Responda só: ok", { env })
       .then((x) => console.log("✓ responde: " + x.text.trim().slice(0, 40)))
       .catch((e) => console.log((e.attempts || []).map((a) => a.error).join(" | ") === "sem chave" ? "· não configurado" : "✗ " + (e.attempts || [e.message]).map((a) => a.error || a).join(" | ").slice(0, 200)));' 2>&1 | tail -1)
   printf '  %-18s %s\n' "$p" "$r"
 done
+echo "── Credenciais comuns (/etc/m3d/comum.env)"
+m3d-env 2>/dev/null | sed -n '2,40p' | sed 's/^/  /' || av "m3d-env não instalado"
 echo "── Vídeo (Agora)"
 [ -n "$(lerenv AGORA_APP_ID)" ] && [ -n "$(lerenv AGORA_APP_CERTIFICATE)" ] && ok "chaves presentes" || av "não configurado"

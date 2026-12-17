@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Instala ou atualiza o CliniGraph 3D numa VPS Linux (Ubuntu/Debian), atrás de proxy reverso com HTTPS.
 # Mesmo modelo do appet. Uso (root ou sudo), na pasta do app (/opt/clinigraph):
-#   bash deploy/vps-preparar.sh --dominio clinigraph.m3d.pro [--email voce@exemplo.com] [--porta 3200] [--env /tmp/clinigraph.env]
+#   bash deploy/vps-preparar.sh --dominio clinigraph.m3d.pro [--email voce@exemplo.com] [--porta 3200] [--env /tmp/clinigraph.env] [--env-comum /tmp/m3d.env]
+# Credenciais comuns a todos os apps (IA, e-mail, Agora, Stripe…) ficam em /etc/m3d/comum.env: veja deploy/m3d-env.sh.
 # É o que o GitHub Actions roda a cada push na main. Pode rodar quantas vezes quiser:
 #   1. Node.js 22+ (se o do sistema for mais antigo, instala um Node só do CliniGraph em ./node, sem mexer nos outros apps);
 #   2. PostgreSQL + pgvector (usa o cluster que já existir; não reinicia);
@@ -18,13 +19,14 @@ PORTA_BASE=3200          # appet usa 3100; o CliniGraph começa em 3200
 DB_NOME=clinigraph DB_APP=app_user DB_ADMIN=clinigraph_admin
 NODE_MIN=22 NODE_MAJOR=24
 
-DOMINIO=""; EMAIL=""; PORTA_PEDIDA=""; ENV_NOVO=""
+DOMINIO=""; EMAIL=""; PORTA_PEDIDA=""; ENV_NOVO=""; ENV_COMUM=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --dominio) DOMINIO="${2:-}"; shift 2 ;;
     --email) EMAIL="${2:-}"; shift 2 ;;
     --porta) PORTA_PEDIDA="${2:-}"; shift 2 ;;
     --env) ENV_NOVO="${2:-}"; shift 2 ;;
+    --env-comum) ENV_COMUM="${2:-}"; shift 2 ;;
     -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     *) echo "Opção desconhecida: $1" >&2; exit 2 ;;
   esac
@@ -145,6 +147,10 @@ printf 'ADMIN_DB_PASSWORD=%s\nADMIN_DATABASE_URL=postgres://%s:%s@127.0.0.1:%s/%
   "$ADMW" "$DB_ADMIN" "$ADMW" "$PGPORT" "$DB_NOME" "$(lerenv JWT_SECRET)" > "$ENVADM"
 chown root:root "$ENVC" "$ENVADM"; chmod 600 "$ENVC" "$ENVADM"
 ok "Porta interna: $PORTA (somente 127.0.0.1) · .env em $ENVC (só root)"
+# credenciais comuns a todos os apps m3d.pro: /etc/m3d/comum.env, administradas com m3d-env
+install -m 755 "$APP_DIR/deploy/m3d-env.sh" /usr/local/bin/m3d-env
+if [ -n "$ENV_COMUM" ] && [ -f "$ENV_COMUM" ]; then /usr/local/bin/m3d-env carregar "$ENV_COMUM" >/dev/null && ok "Credenciais comuns atualizadas (segredo M3D_ENV_COMUM)"; rm -f "$ENV_COMUM"; fi
+ok "Credenciais comuns: $(/usr/local/bin/m3d-env | grep -cE '^  [A-Z]' || true) chaves em /etc/m3d/comum.env (prevalecem sobre o .env do app)"
 
 # ---------- 4) banco, papéis e migrações ----------
 titulo "Banco de dados"

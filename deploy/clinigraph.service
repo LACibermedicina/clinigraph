@@ -10,6 +10,8 @@ User=__USER__
 Group=__USER__
 WorkingDirectory=__DIR__
 EnvironmentFile=__DIR__/.env
+# credenciais comuns a todos os apps m3d.pro (m3d-env); carregadas por último, prevalecem
+EnvironmentFile=-/etc/m3d/comum.env
 ExecStart=__NODE__ server/index.js
 Restart=always
 RestartSec=3

@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
 # Assistente de chaves do CliniGraph (rodar NA VPS, como root):   bash /opt/clinigraph/deploy/configurar.sh
-# Pergunta só o que você quiser configurar (Enter pula), grava em /opt/clinigraph/.env sem apagar o resto,
+# Pergunta só o que você quiser configurar (Enter pula). Credenciais compartilháveis (IA, e-mail, Agora…) vão para
+# /etc/m3d/comum.env e valem para todos os apps; o resto vai para /opt/clinigraph/.env, sem apagar nada,
 # reinicia, confere e, se o gh estiver logado, copia as chaves (sem as senhas do banco) para o segredo CLINIGRAPH_ENV.
 set -euo pipefail
 ENVF=/opt/clinigraph/.env
 [ -f "$ENVF" ] || { echo "❌ Não achei $ENVF. Rode primeiro deploy/vps-preparar.sh (ou publique pelo GitHub)."; exit 1; }
 install -d -m 700 /opt/clinigraph/backups; cp -p "$ENVF" "/opt/clinigraph/backups/env.bak.$(date +%s)"
 setkey(){ local t; t=$(mktemp); grep -v "^$1=" "$ENVF" >"$t" || true; printf '%s=%s\n' "$1" "$2" >>"$t"; cat "$t" >"$ENVF"; rm -f "$t"; }
-cur(){ { grep -E "^$1=" "$ENVF" || true; } | head -1 | cut -d= -f2-; }
 ask(){ # ask VAR "pergunta" [prefixo-esperado] [s = secreto]
   local v dica=""; [ -n "$(cur "$1")" ] && dica=" [já configurado — Enter mantém]"
   if [ "${4:-}" = s ]; then read -r -s -p "  $2$dica: " v </dev/tty; echo; else read -r -p "  $2$dica: " v </dev/tty; fi
   [ -z "$v" ] && return 0
   if [ -n "${3:-}" ] && [[ "$v" != $3* ]]; then echo "    ⚠️  esperado começar com $3 — ignorado"; return 0; fi
-  setkey "$1" "$v"; echo "    ✓ $1 gravado"
+  if comum "$1"; then /usr/local/bin/m3d-env definir "$1" "$v" >/dev/null; COMUM_MUDOU=1; echo "    ✓ $1 gravado nas credenciais COMUNS (vale para todos os apps)"
+  else setkey "$1" "$v"; echo "    ✓ $1 gravado no .env do CliniGraph"; fi
 }
+COMUM_MUDOU=0
+# credenciais compartilháveis vão para /etc/m3d/comum.env (m3d-env); o resto, para o .env do CliniGraph
+comum(){ [ -x /usr/local/bin/m3d-env ] && /usr/local/bin/m3d-env chaves | grep -qx "$1"; }
+cur(){ local v=""; comum "$1" && v=$({ grep -E "^$1=" /etc/m3d/comum.env 2>/dev/null || true; } | tail -1 | cut -d= -f2-); [ -n "$v" ] || v=$({ grep -E "^$1=" "$ENVF" || true; } | head -1 | cut -d= -f2-); echo "$v"; }
 secao(){ echo; echo "── $1"; }
 
 secao "INTELIGÊNCIA ARTIFICIAL (qualquer uma; a primeira que funcionar é usada). Use chaves NOVAS."
@@ -40,8 +45,8 @@ ask NCBI_API_KEY "Chave do NCBI/PubMed (opcional)"
 
 chown root:root "$ENVF"; chmod 600 "$ENVF"
 echo; echo "── Reiniciando o CliniGraph…"
-systemctl restart clinigraph
-PORTA=$(cur PORT)
+if [ "$COMUM_MUDOU" = 1 ]; then echo "   (credenciais comuns mudaram: reiniciando todos os apps que as usam)"; /usr/local/bin/m3d-env aplicar; else systemctl restart clinigraph; fi
+PORTA=$({ grep -E "^PORT=" "$ENVF" || true; } | head -1 | cut -d= -f2-)
 for _ in $(seq 1 30); do curl -fsS "http://127.0.0.1:$PORTA/api/health" >/dev/null 2>&1 && break; sleep 2; done
 H=$(curl -s "http://127.0.0.1:$PORTA/api/health" || true); echo "   $H"
 echo "$H" | grep -q '"ai":true'    && echo "   ✓ IA configurada"    || echo "   · IA sem chave"

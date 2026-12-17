@@ -18,6 +18,7 @@ publica na VPS dos apps m3d.pro (`159.223.22.82`) com `deploy/vps-preparar.sh`.
 | Dados | `server/data.json`, `server/uploads/` | PostgreSQL (banco `clinigraph`, com pgvector) + `/opt/clinigraph/storage/` |
 | Backup diário | 03:30 → `/opt/appet/backups` | 03:40 → `/opt/clinigraph/backups` |
 | Segredo de chaves | `APPET_ENV` | `CLINIGRAPH_ENV` |
+| Credenciais comuns (IA, e-mail, Agora, Stripe…) | `/etc/m3d/comum.env` (`m3d-env`, segredo `M3D_ENV_COMUM`) | o mesmo arquivo: veja [`ENV-COMUM.md`](ENV-COMUM.md) |
 | Node.js | do sistema (≥ 20) | do sistema se for ≥ 22; senão um Node 24 só dele em `/opt/clinigraph/node` |
 
 O arquivo do nginx tem só o `server_name clinigraph.m3d.pro`: os outros sites não são alterados. Se a
@@ -38,7 +39,7 @@ Na 1ª vez o script copia `.env.example` e grava as características de produç�
 | `APP_DB_PASSWORD`, `JWT_SECRET` | gerados uma vez com `openssl rand` |
 | `ALLOW_AI_FILE_TRANSCRIPTION`, `AI_POLLINATIONS_ANON` | `false` (dados clínicos) |
 
-O resto (IA, Agora, e-mail, NCBI, `ADMIN_EMAILS`) vem do segredo `CLINIGRAPH_ENV`. Como no appet, o segredo
+As credenciais comuns a todos os apps (IA, Agora, e-mail, NCBI, `ADMIN_EMAILS`, Stripe) ficam em `/etc/m3d/comum.env` e prevalecem sobre o `.env` (veja [`ENV-COMUM.md`](ENV-COMUM.md)). O que é só do CliniGraph vem do segredo `CLINIGRAPH_ENV`. Como no appet, o segredo
 **substitui o `.env` inteiro**, menos as chaves da tabela acima, que nunca vêm dele.
 O superusuário do banco (`ADMIN_DATABASE_URL`) nunca entra no `.env` do app: fica em `.env.admin`, usado só pelo `clinigraph-admin`.
 
