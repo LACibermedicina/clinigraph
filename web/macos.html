@@ -73,6 +73,21 @@ textarea{width:100%;height:calc(100% - 34px);min-height:120px;resize:none;backgr
 .tk{font-size:10px;fill:var(--tx)}.tk2{font-size:9.5px;fill:var(--mu)}.hoje{stroke:var(--hi);stroke-dasharray:4 4}.lk{stroke:var(--mu);stroke-dasharray:3 3;fill:none}.sr{fill:none;stroke:var(--hi);stroke-width:2.5}.ev{stroke:var(--win);stroke-width:2}.dm{stroke:var(--win);stroke-width:2}.dm.cumprida{fill:var(--ok)}.dm.sem{fill:var(--hi)}.dm.prevista{fill:var(--win);stroke:var(--mu)}
 @media(max-width:560px){.frm .row2{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body.semcaso #dock,body.semcaso #dkx,body.semcaso #pw,body.semcaso #mj,body.semcaso #mv,body.semcaso #mr{display:none!important}
+#an{position:absolute;left:14px;top:12px;right:124px;bottom:12px;overflow:auto;display:none;z-index:1;padding:2px 4px 150px 2px;scrollbar-width:thin}#an.on{display:block}
+.anh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 10px}.anh h2{margin:0;font-size:16px;text-shadow:0 1px 10px var(--bar)}.anh .k{text-shadow:0 1px 8px var(--bar)}.anh button{border:1px solid var(--ln);background:var(--win);border-radius:7px;padding:3px 9px;font-size:12px}.anh .sp{flex:1}
+.ang{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;margin-bottom:10px}.anw{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px;align-items:start}
+.anc{background:var(--win);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;box-shadow:0 6px 24px rgba(0,0,0,.08);min-width:0}
+.anc h3{margin:0 0 6px;font-size:12.5px;display:flex;gap:6px;align-items:baseline}.anc h3 small{font-weight:400;color:var(--mu)}.anc svg{width:100%;height:auto;display:block;overflow:visible}
+.ant .v{font-size:24px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}.ant .l{color:var(--mu);font-size:11.5px}.ant .s{color:var(--mu);font-size:11px;margin-top:2px}
+.axt{font-size:9.5px;fill:var(--mu)}.axv{font-size:10px;fill:var(--tx);font-variant-numeric:tabular-nums}.axl{stroke:var(--ln);stroke-width:1}.anl{fill:none;stroke:var(--alt);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.anp{fill:var(--alt);stroke:var(--win);stroke-width:2}[data-tt]{cursor:default}[data-tt]:hover{opacity:.85}
+.ans{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;font-size:11.5px;margin-top:6px}.ans span:nth-child(odd){color:var(--mu)}.ans span:nth-child(even){font-variant-numeric:tabular-nums}
+.anr{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 44px;gap:6px;align-items:center;font-size:11.5px;margin:3px 0}.anr i{display:block;height:8px;position:relative;background:var(--ln);border-radius:4px}.anr i b{position:absolute;top:0;bottom:0;border-radius:4px}
+.ank{display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mu);margin-top:4px}.ank span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--c)}
+.anc details{margin-top:6px;font-size:11.5px}.anc summary{color:var(--mu);cursor:pointer}.anc table{margin-top:4px}.ann{font-size:11px;color:var(--mu);margin:10px 2px 4px;display:inline-block;background:var(--win);border:1px solid var(--ln);border-radius:8px;padding:4px 9px}
+#antt{position:fixed;z-index:1800;pointer-events:none;background:#1d1d1f;color:#fff;font-size:11.5px;padding:5px 8px;border-radius:6px;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.25)}#antt[hidden]{display:none}
+@media(max-width:800px){#an{position:static;margin:8px}}
 </style></head><body><canvas id="bg" aria-hidden="true"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="df"></defs><g id="sy"></g></svg>
 <div id="mb"><div class="mbl"><button id="ma" class="ma"><svg class="lgm" viewBox="0 0 202 163" aria-hidden="true"><use href="#logo"/></svg><b>CliniGraph</b></button></div><div class="mbc"><button id="mc">Caso</button><button id="mj">Janela</button><button id="mv">Visualizar</button><button id="mr">Recursos</button><button id="mn">Notas</button></div><div class="mbr"><button id="cx" hidden aria-label="Fechar o caso clínico">✕ Fechar caso</button><button id="cl" aria-label="Rótulo do caso"><span class="k" id="cc">Nenhum caso ativo</span><span class="cu em" id="cu" hidden>+ rótulo</span></button><button id="nt" aria-label="Notificações"><svg class="ic" style="width:20px;height:20px"><use href="#i-bell"/></svg><i id="nb" class="bg"></i></button><button id="pr" class="pr" aria-label="Perfil do usuário"><svg class="ic" style="width:20px;height:20px"><use href="#i-user"/></svg><span>Visitante</span></button><span id="ck"></span></div></div>
@@ -126,7 +141,7 @@ tb.onpointerdown=e=>{if(e.target.closest(".d")||w.classList.contains("max"))retu
 tb.onpointermove=e=>{if(!st)return;w.style.left=Math.min(desk.clientWidth-90,Math.max(0,st.l+e.clientX-st.x))+"px";w.style.top=Math.min(desk.clientHeight-40,Math.max(0,st.t+e.clientY-st.y))+"px"};
 tb.onpointerup=()=>{st=null;tb.style.cursor=""};}
 function foc(k){$("#w-"+k).style.zIndex=++UI.z}
-function aw(k){const s=UI.w[k],w=$("#w-"+k);w.classList.toggle("closed",!s.open);w.classList.toggle("min",!!s.min);const d=$("#dk-"+k);d.classList.toggle("on",!!s.open&&!s.min);d.classList.toggle("mn",!!s.open&&!!s.min);const any=Object.values(UI.w).some(x=>x.open&&!x.min),hn=$("#hint");if(hn)hn.hidden=any}
+function aw(k){const s=UI.w[k],w=$("#w-"+k);w.classList.toggle("closed",!s.open);w.classList.toggle("min",!!s.min);const d=$("#dk-"+k);d.classList.toggle("on",!!s.open&&!s.min);d.classList.toggle("mn",!!s.open&&!!s.min);const any=Object.values(UI.w).some(x=>x.open&&!x.min),hn=$("#hint");if(hn)hn.hidden=any||(!!AC&&UI.an)}
 function winOpen(k){if(!AC){needCase();return}const s=UI.w[k];s.open=1;s.min=0;aw(k);foc(k);R()}
 function winClose(k){UI.w[k].open=0;aw(k)}
 function organize(){Object.keys(WD).forEach(k=>{const w=$("#w-"+k),g=WD[k][2];w.classList.remove("max");[w.style.left,w.style.top,w.style.width,w.style.height]=g.map(n=>n+"%")})}
@@ -215,7 +230,81 @@ h("table",null,null,el).innerHTML="<tr><th>Data</th><th>Evento</th><th>Medida</t
 function rMs(){const el=bodyOf("ms");if(!el.firstChild){el.innerHTML=`<textarea id="msx" aria-label="Manuscrito" placeholder="Peça no prompt: “escreva o relato do caso no manuscrito”"></textarea><div class="k"><span id="mw"></span> · referências: a vincular · <button id="mc" style="border:0;background:none;color:var(--alt)">Copiar</button></div>`;$("#msx").oninput=e=>{S.draft=e.target.value;cw()};$("#mc").onclick=async()=>{try{await navigator.clipboard.writeText(S.draft);bub("Texto copiado.",[],0)}catch(e){$("#msx").select()}}}
 const t=$("#msx");if(document.activeElement!==t)t.value=S.draft;cw()}
 const cw=()=>{$("#mw").textContent=(S.draft.trim().split(/\s+/).filter(Boolean).length)+" palavras"};
-function R(){rTl();rMap();rDet();rExa();rMs();rArq();if(AC)saveCase()}
+/* ---- análise geral do caso no fundo da mesa: pré-visualização estatística, só com dados registrados no caso ---- */
+UI.an=true;
+const an=h("div",null,null,null);an.id="an";an.setAttribute("role","region");an.setAttribute("aria-label","Análise geral do caso");desk.insertBefore(an,desk.firstChild);
+const antt=h("div",null,null,document.body);antt.id="antt";antt.hidden=true;antt.setAttribute("role","tooltip");
+an.addEventListener("pointerover",e=>{const t=e.target.closest("[data-tt]");if(!t){antt.hidden=true;return}antt.textContent=t.dataset.tt;antt.hidden=false});
+an.addEventListener("pointermove",e=>{if(antt.hidden)return;antt.style.left=Math.min(innerWidth-antt.offsetWidth-8,e.clientX+12)+"px";antt.style.top=Math.max(4,e.clientY-antt.offsetHeight-10)+"px"});
+an.addEventListener("pointerleave",()=>{antt.hidden=true});
+const amean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null,amed=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+function apear(x,y){const n=x.length;if(n<3)return null;const mx=amean(x),my=amean(y);let a=0,b=0,c=0;for(let i=0;i<n;i++){const p=x[i]-mx,q=y[i]-my;a+=p*q;b+=p*p;c+=q*q}return b&&c?a/Math.sqrt(b*c):null}
+function aslope(x,y){const mx=amean(x),my=amean(y);let a=0,b=0;x.forEach((v,i)=>{a+=(v-mx)*(y[i]-my);b+=(v-mx)**2});return b?a/b:null}
+const r2=r=>(r<0?"−":"")+Math.abs(r).toFixed(2).replace(".",","),anf=(v,d=1)=>v==null||!Number.isFinite(v)?"—":(Math.abs(v)>=100?Math.round(v):+v.toFixed(d)).toLocaleString("pt-BR"),asg=v=>(v>0?"+":"")+anf(v),aforca=r=>{const a=Math.abs(r);return(a>=.7?"forte":a>=.4?"moderada":"fraca")+(r>0?", positiva":r<0?", negativa":"")};
+const kc=k=>getComputedStyle(document.documentElement).getPropertyValue(KIND[k][1]).trim();
+function aMedidas(E){const M={};E.forEach(e=>{if(!e.m)return;const v=parseFloat(String(e.m.val).replace(",","."));if(!Number.isFinite(v))return;(M[e.m.name]=M[e.m.name]||{u:e.m.unit||"",p:[]}).p.push({x:evX(e),d:e.d,v,e})});return M}
+function tile(g,v,l,s){const c=h("div","anc ant",null,g);h("div","v",v,c);h("div","l",l,c);if(s)h("div","s",s,c)}
+function card(g,t,sub){const c=h("section","anc",null,g),hd=h("h3",null,t,c);if(sub)h("small",null,sub,hd);return c}
+function aTabela(c,cab,linhas){const d=h("details",null,null,c);h("summary",null,"Ver como tabela",d);h("table",null,null,d).innerHTML="<tr>"+cab.map(x=>"<th>"+esc(x)+"</th>").join("")+"</tr>"+linhas.map(l=>"<tr>"+l.map(x=>"<td>"+esc(x)+"</td>").join("")+"</tr>").join("")}
+function rAn(){const on=!!AC&&UI.an;an.classList.toggle("on",on);document.body.classList.toggle("semcaso",!AC);const hn=$("#hint");if(hn)hn.hidden=Object.values(UI.w).some(x=>x.open&&!x.min)||on;if(!on){an.textContent="";antt.hidden=true;return}
+  const E=evs(),P=S.protocol?S.protocol.steps.slice().sort((a,b)=>a.o-b.o):[],M=aMedidas(E),mn=Object.keys(M);an.textContent="";
+  const hd=h("div","anh",null,an);h("h2",null,"Análise geral · "+CASE.code+(CL?" · "+CL:""),hd);h("span","sp",null,hd);
+  h("button",null,"Linha do tempo",hd).onclick=()=>winOpen("tl");h("button",null,"Mapa e gráficos",hd).onclick=()=>{UI.view="grafico";winOpen("mapa")};h("button",null,"Ocultar análise",hd).onclick=()=>{UI.an=false;rAn()};
+  h("div","k","Pré-visualização estatística do caso, calculada só com o que foi registrado nele. Fica no fundo da mesa enquanto o caso estiver aberto.",an).style.cssText="margin:-6px 0 10px;text-shadow:0 1px 8px var(--bar)";
+  /* indicadores */
+  const g=h("div","ang",null,an),span=E.length?Math.round(evX(E[E.length-1])-evX(E[0])):null,ult=E.length?Math.max(0,Math.round((Date.now()-pd(E[E.length-1].d))/DAY)):null;
+  const iv=E.slice(1).map((e,i)=>evX(e)-evX(E[i])),st=P.map(stState),cump=st.filter(x=>x==="cumprida").length,np=mn.reduce((a,k)=>a+M[k].p.length,0);
+  tile(g,String(E.length),"Eventos registrados",E.length?new Set(E.map(e=>e.k)).size+" tipo(s)":"nenhum ainda");
+  tile(g,span==null?"—":span+" d","Acompanhamento",E.length?dN(E[0])+" → "+dN(E[E.length-1]):"sem eventos");
+  tile(g,ult==null?"—":ult===0?"hoje":"há "+ult+" d","Último registro",E.length?fdt(E[E.length-1].d):"");
+  tile(g,iv.length?anf(amed(iv))+" d":"—","Intervalo mediano",iv.length?"entre "+E.length+" eventos (mín. "+anf(Math.min(...iv))+", máx. "+anf(Math.max(...iv))+")":"precisa de 2 eventos");
+  tile(g,String(mn.length),"Medidas numéricas",np?np+" valores registrados":"nenhuma ainda");
+  tile(g,P.length?Math.round(cump/P.length*100)+"%":"—","Protocolo cumprido",P.length?cump+" de "+P.length+" etapas":"sem protocolo associado");
+  tile(g,String(FL.length),"Arquivos do caso",FL.length?FL.filter(f=>f.st==="transcrito").length+" transcrito(s)":"nenhum");
+  if(!E.length&&!P.length){const c=card(an,"Sem dados para analisar ainda");c.style.maxWidth="560px";h("p","k","Os gráficos e as relações aparecem conforme você registra eventos com data (consultas, exames, condutas, sintomas), medidas numéricas e o protocolo com fonte. Use a linha do tempo, o prompt ou arraste um arquivo do caso.",c);h("button","tg2","Abrir a linha do tempo",c).onclick=()=>winOpen("tl");aNota();return}
+  const w=h("div","anw",null,an);
+  /* eventos por tipo */
+  if(E.length){const c=card(w,"Eventos por tipo","n = "+E.length),cnt=Object.keys(KIND).map(k=>[k,E.filter(e=>e.k===k).length]).filter(x=>x[1]),mx=Math.max(...cnt.map(x=>x[1]));
+    cnt.sort((a,b)=>b[1]-a[1]).forEach(([k,n])=>{const r=h("div","anr",null,c);h("span",null,KIND[k][0],r);const i=h("i",null,null,r),b=h("b",null,null,i);b.style.cssText="left:0;width:"+(n/mx*100)+"%;background:"+kc(k);i.dataset.tt=KIND[k][0]+": "+n+" evento(s), "+Math.round(n/E.length*100)+"%";h("span","axv",n+" · "+Math.round(n/E.length*100)+"%",r).style.cssText="text-align:right;color:var(--tx)"})}
+  /* atividade no tempo */
+  if(E.length>=2&&span>0){const bin=span<=60?7:span<=730?30:90,nb=Math.floor(span/bin)+1,B=Array.from({length:nb},(_,i)=>({i,n:0,k:{}})),x0=evX(E[0]);
+    E.forEach(e=>{const b=B[Math.min(nb-1,Math.floor((evX(e)-x0)/bin))];b.n++;b.k[e.k]=(b.k[e.k]||0)+1});
+    const c=card(w,"Atividade ao longo do caso","eventos por "+(bin===7?"semana":bin===30?"mês (30 d)":"trimestre (90 d)")),W=320,H=118,pl=22,pb=18,mx=Math.max(...B.map(b=>b.n)),bw=(W-pl)/nb,y=v=>H-pb-(v/mx)*(H-pb-10);
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Eventos por período"><line class="axl" x1="${pl}" x2="${W}" y1="${H-pb}" y2="${H-pb}"/><text class="axt" x="${pl-4}" y="${y(mx)+3}" text-anchor="end">${mx}</text>`;
+    B.forEach(b=>{const x=pl+b.i*bw+1,hh=H-pb-y(b.n),d0=Math.round(x0+b.i*bin)-Math.round(x0)+Math.round(evX(E[0])),lab="D"+d0+"–D"+(d0+bin-1),det=Object.entries(b.k).map(([k,n])=>KIND[k][0]+" "+n).join(", ");
+      s+=`<rect x="${x}" y="${b.n?y(b.n):H-pb-1}" width="${Math.max(1,bw-2)}" height="${b.n?hh:1}" rx="${Math.min(3,bw/4)}" fill="${b.n?"var(--alt)":"var(--ln)"}" data-tt="${esc(lab+": "+b.n+" evento(s)"+(det?" ("+det+")":""))}"/>`});
+    const marks=[0,Math.floor((nb-1)/2),nb-1].filter((v,i,a)=>a.indexOf(v)===i);marks.forEach(i=>{s+=`<text class="axt" x="${pl+i*bw+bw/2}" y="${H-4}" text-anchor="middle">D${Math.round(evX(E[0]))+i*bin}</text>`});
+    h("div",null,null,c).innerHTML=s+"</svg>";aTabela(c,["Período","Eventos"],B.map(b=>["D"+(Math.round(evX(E[0]))+b.i*bin)+"–D"+(Math.round(evX(E[0]))+b.i*bin+bin-1),String(b.n)]))}
+  /* protocolo */
+  if(P.length){const c=card(w,"Protocolo: "+sx(S.protocol.name,40),P.length+" etapas"),Q=[["cumprida","Cumprida","var(--ok)"],["sem","Sem registro","var(--hi)"],["prevista","Prevista","var(--mu)"]].map(([k,l,col])=>[k,l,col,st.filter(x=>x===k).length]).filter(q=>q[3]);
+    let x=0,s=`<svg viewBox="0 0 320 22" role="img" aria-label="Situação das etapas do protocolo">`;Q.forEach(([k,l,col,n])=>{const wd=n/P.length*320;s+=`<rect x="${x+1}" y="2" width="${Math.max(1,wd-2)}" height="16" rx="4" fill="${col}" data-tt="${l}: ${n} de ${P.length} (${Math.round(n/P.length*100)}%)"/>`;x+=wd});
+    h("div",null,null,c).innerHTML=s+"</svg>";const k=h("div","ank",null,c);Q.forEach(([,l,col,n])=>{const sp=h("span",null,l+" "+n+" ("+Math.round(n/P.length*100)+"%)",k);sp.style.setProperty("--c",col)});
+    const dv=E.filter(e=>e.ps).map(e=>{const s2=P.find(p=>p.id===e.ps);return s2?evX(e)-stX(s2):null}).filter(v=>v!=null);
+    const l=h("div","ans",null,c);[["Eventos vinculados",String(dv.length)],["Desvio mediano do prazo",dv.length?asg(amed(dv))+" dias":"—"],["Desvio médio",dv.length?asg(amean(dv))+" dias":"—"],["Atrasados / no dia / adiantados",dv.length?dv.filter(v=>v>0.5).length+" / "+dv.filter(v=>Math.abs(v)<=.5).length+" / "+dv.filter(v=>v<-.5).length:"—"]].forEach(([a,b])=>{h("span",null,a,l);h("span",null,b,l)});
+    if(!dv.length)h("div","k","Vincule eventos às etapas (Detalhes e protocolo) para medir a aderência aos prazos.",c).style.marginTop="6px"}
+  /* medidas: pequenos múltiplos */
+  mn.forEach(nm=>{const D=M[nm],p=D.p;if(p.length<2)return;const c=card(w,nm+(D.u?" ("+D.u+")":""),"n = "+p.length),xs=p.map(q=>q.x),vs=p.map(q=>q.v),a=Math.min(...xs),b=Math.max(...xs),lo=Math.min(...vs),hi=Math.max(...vs),W=320,H=84,X=v=>b===a?W/2:28+(v-a)/(b-a)*(W-44),Y=v=>hi===lo?H/2:H-16-(v-lo)/(hi-lo)*(H-30);
+    let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(nm)} ao longo do caso"><text class="axt" x="24" y="${Y(hi)+3}" text-anchor="end">${anf(hi)}</text>${hi!==lo?`<text class="axt" x="24" y="${Y(lo)+3}" text-anchor="end">${anf(lo)}</text>`:""}<polyline class="anl" points="${p.map(q=>X(q.x).toFixed(1)+","+Y(q.v).toFixed(1)).join(" ")}"/>`;
+    p.forEach(q=>{s+=`<circle class="anp" cx="${X(q.x)}" cy="${Y(q.v)}" r="4.5" data-tt="${esc(nm+": "+anf(q.v,2)+(D.u?" "+D.u:"")+" em "+dN(q.e)+" ("+fdt(q.d)+")")}"/><circle cx="${X(q.x)}" cy="${Y(q.v)}" r="10" fill="transparent" data-tt="${esc(nm+": "+anf(q.v,2)+(D.u?" "+D.u:"")+" em "+dN(q.e)+" ("+fdt(q.d)+")")}"/>`});
+    s+=`<text class="axt" x="${X(a)}" y="${H-2}" text-anchor="middle">${dN(p[0].e)}</text><text class="axt" x="${X(b)}" y="${H-2}" text-anchor="middle">${dN(p[p.length-1].e)}</text>`;
+    h("div",null,null,c).innerHTML=s+"</svg>";const f=vs[0],u=vs[vs.length-1],l=h("div","ans",null,c),sl=p.length>=3?aslope(xs,vs):null,rt=p.length>=3?apear(xs,vs):null;
+    [["Primeiro → último",anf(f,2)+" → "+anf(u,2)],["Variação",asg(u-f)+(f?" ("+asg((u-f)/Math.abs(f)*100)+"%)":"")],["Mínimo – máximo",anf(lo,2)+" – "+anf(hi,2)],["Tendência (30 dias)",sl==null?"precisa de 3 valores":asg(sl*30)+(D.u?" "+D.u:"")+(rt!=null?" · r = "+r2(rt):"")]].forEach(([k2,v2])=>{h("span",null,k2,l);h("span",null,v2,l)});
+    aTabela(c,["Dia","Data","Valor"],p.map(q=>[dN(q.e),fdt(q.d),anf(q.v,2)+(D.u?" "+D.u:"")]))});
+  const um=mn.filter(k=>M[k].p.length===1);if(um.length){const c=card(w,"Medidas com um só registro","sem gráfico");um.forEach(k=>{const q=M[k].p[0];h("div","k",k+": "+anf(q.v,2)+(M[k].u?" "+M[k].u:"")+" em "+dN(q.e),c)})}
+  /* relações entre medidas (mesma data) */
+  if(mn.length>=2){const c=card(w,"Relações entre medidas","correlação de Pearson em datas coincidentes"),R2=[];
+    for(let i=0;i<mn.length;i++)for(let j=i+1;j<mn.length;j++){const A={},x=[],y=[];M[mn[i]].p.forEach(q=>A[q.d]=q.v);M[mn[j]].p.forEach(q=>{if(A[q.d]!==undefined){x.push(A[q.d]);y.push(q.v)}});const r=apear(x,y);if(r!=null)R2.push([mn[i],mn[j],r,x.length])}
+    if(!R2.length)h("p","k","Precisa de pelo menos 3 datas em que as duas medidas foram registradas juntas.",c);
+    R2.sort((a,b)=>Math.abs(b[2])-Math.abs(a[2])).slice(0,8).forEach(([a,b,r,n])=>{const row=h("div","anr",null,c);h("span",null,a+" × "+b,row);const i=h("i",null,null,row),bb=h("b",null,null,i);bb.style.cssText=(r>=0?"left:50%;":"right:50%;")+"width:"+(Math.abs(r)*50)+"%;background:"+(r>=0?"var(--alt)":"var(--act)");i.style.background="linear-gradient(90deg,var(--ln) 0 calc(50% - .5px),var(--mu) calc(50% - .5px) calc(50% + .5px),var(--ln) calc(50% + .5px))";i.dataset.tt="r = "+r2(r)+" ("+aforca(r)+"), n = "+n+" datas";h("span","axv","r "+r2(r),row).style.cssText="text-align:right;color:var(--tx)"});
+    if(R2.length)h("div","k","Barra à direita: sobem juntas; à esquerda: uma sobe quando a outra desce. n pequeno: leia como pista, não como conclusão.",c).style.marginTop="4px"}
+  /* medidas antes e depois das condutas */
+  const CD=E.filter(e=>e.k==="conduta").slice(-4);if(CD.length&&mn.length){const c=card(w,"Medidas antes e depois das condutas","último valor antes × primeiro depois"),L=[];
+    CD.forEach(cd=>mn.forEach(nm=>{const p=M[nm].p,a=p.filter(q=>q.d<cd.d).pop(),b=p.find(q=>q.d>cd.d);if(a&&b)L.push([dN(cd)+" "+sx(cd.t,26),nm,a,b])}));
+    if(!L.length)h("p","k","Nenhuma medida foi registrada antes e depois de uma mesma conduta.",c);
+    else{h("table",null,null,c).innerHTML="<tr><th>Conduta</th><th>Medida</th><th>Antes</th><th>Depois</th><th>Δ</th></tr>"+L.map(([cd,nm,a,b])=>`<tr><td>${esc(cd)}</td><td>${esc(nm)}</td><td data-tt="${esc(dN(a.e))}">${anf(a.v,2)}</td><td data-tt="${esc(dN(b.e))}">${anf(b.v,2)}</td><td>${asg(b.v-a.v)}</td></tr>`).join("");h("div","k","Mostra o que mudou depois de cada conduta; não prova que a conduta causou a mudança.",c).style.marginTop="4px"}}
+  aNota()}
+function aNota(){h("div","ann","Estatística descritiva de um único caso, com os dados registrados até agora. Correlação não indica causa. Apoio à pesquisa e ao estudo; não substitui a avaliação clínica.",an)}
+function R(){rTl();rMap();rDet();rExa();rMs();rArq();rAn();if(AC)saveCase()}
 /* ---- prompt único com IA ---- */
 const NAMEP="[A-ZÀ-Ú][\\p{L}'-]+(?:\\s+(?:d[aeo]s?\\s+)?[A-ZÀ-Ú][\\p{L}'-]+){0,3}";
 const dei=(t,base)=>String(t==null?"":t).replace(/\b\d{4}-\d{2}-\d{2}\b|\b\d{2}[\/-]\d{2}[\/-]\d{4}\b/g,d=>{const i=toIso(d);return base&&i&&validIso(i)?"D"+Math.round((pd(i)-pd(base))/DAY):"[DATA]"}).replace(/\b\d{15}\b/g,"[CNS]").replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g,"[CPF]").replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g,"[CNPJ]").replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g,"[EMAIL]").replace(/\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/g,"[TEL]").replace(/\b\d{5}-\d{3}\b/g,"[CEP]").replace(new RegExp("\\b(?:Dr|Dra|Sr|Sra|Prof|Profa)\\.?\\s+"+NAMEP,"gu"),"[PROFISSIONAL]").replace(new RegExp("\\b(?:[Pp]aciente|[Nn]ome)\\s*:\\s*"+NAMEP,"gu"),"[NOME]");
@@ -256,7 +345,7 @@ if(e.key==="ArrowDown"){e.preventDefault();(it[i+1]||it[0]).focus()}else if(e.ke
 else if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();openMenu(MENUS[(MENUS.indexOf(MO.m)+(e.key==="ArrowRight"?1:-1)+MENUS.length)%MENUS.length])}});
 menu($("#ma"),()=>[["Sobre o CliniGraph",()=>bub("CliniGraph · m3d.pro: plataforma de apoio à decisão e à pesquisa clínica. Versão de demonstração com dados sintéticos; apoio à decisão, sem valor diagnóstico.",[],0)],null,["Preferências… (requer o backend)",null,true],null,["Centralizar ícones e prompt",()=>centerAll()]]);
 menu($("#mc"),()=>[["Novo caso clínico…",()=>newCaseDlg()],["Fechar caso",()=>closeCase(),!AC],null,...(CASES.length?CASES.map(c=>[(AC===c?"✓ ":"   ")+c.code+(LB[c.code]?" · "+LB[c.code]:""),()=>openCase(c)]):[["Nenhum caso criado",null,true]])]);
-menu($("#mj"),()=>[...Object.keys(WD).map(k=>[(UI.w[k].open?"✓ ":"   ")+WD[k][0],()=>UI.w[k].open?winClose(k):winOpen(k)]),null,["Organizar janelas",organize],["Mostrar/ocultar barra de ícones",()=>dkt()],["Centralizar ícones e prompt",()=>centerAll()]]);
+menu($("#mj"),()=>[...Object.keys(WD).map(k=>[(UI.w[k].open?"✓ ":"   ")+WD[k][0],()=>UI.w[k].open?winClose(k):winOpen(k)]),null,[(UI.an?"✓ ":"   ")+"Análise geral no fundo da mesa",()=>{UI.an=!UI.an;rAn()}],["Organizar janelas",organize],["Mostrar/ocultar barra de ícones",()=>dkt()],["Centralizar ícones e prompt",()=>centerAll()]]);
 menu($("#mv"),()=>Object.entries(VN).map(([k,v])=>[(UI.view===k?"✓ ":"   ")+v[0].toUpperCase()+v.slice(1),()=>{UI.view=k;winOpen("mapa")}]));
 menu($("#mr"),()=>[...RES.map(t=>[t,()=>ask(t)]),null,["Abrir arquivos do caso",()=>winOpen("arq")],["Mostrar/ocultar prompt",()=>pw.classList.toggle("col")]]);
 menu($("#mn"),()=>[["Nova nota",()=>newNote()],null,[(NV?"Ocultar":"Mostrar")+" notas",()=>{NV=!NV;nts.hidden=!NV}],["Organizar notas",()=>orgNotes()]]);
@@ -301,7 +390,7 @@ panel($("#nt"),p=>{nfill(p);if(LIVE&&NT.some(n=>n.u))api("/api/notifications/rea
 /* ---- rótulo do caso, prompt móvel, arquivos do caso e notas rápidas ---- */
 const CASE={id:null,code:""},pw=$("#pw"),gm=$("#gm"),nts=h("div",null,null,document.body);nts.id="nts";let AC=null,CASES=[],cseq=457,CL="",LB={},FL=[],NS=[],NV=true,nz=1600;
 function putPref(o){if(LIVE&&TOKEN){putPref.q=Object.assign(putPref.q||{},o);clearTimeout(putPref.t);putPref.t=setTimeout(()=>{const b=putPref.q;putPref.q={};api("/api/prefs",{method:"PUT",body:b}).catch(()=>{})},700)}}
-function showLabel(){$("#cc").textContent=AC?CASE.code:"Nenhum caso ativo";const u=$("#cu");u.hidden=!AC;u.textContent=CL||"+ rótulo";u.classList.toggle("em",!CL);$("#cx").hidden=!AC;rIcons()}
+function showLabel(){$("#cc").textContent=AC?CASE.code:"Nenhum caso ativo";const u=$("#cu");u.hidden=!AC;u.textContent=CL||"+ rótulo";u.classList.toggle("em",!CL);$("#cx").hidden=!AC;rIcons();if(typeof rAn==="function")rAn()}
 function setLabel(t){CL=dei(sx(t.trim(),40));LB[CASE.code]=CL;LS.set("cl:"+CASE.code,CL);showLabel();putPref({labels:LB})}
 panel($("#cl"),p=>{p.textContent="";if(!AC){h("div","k","Abra um caso clínico (dois cliques no ícone da mesa) para definir o rótulo.",p);return}h("b","","Rótulo do caso",p);h("div","k","Código do sistema (fixo): "+CASE.code,p);const i=h("input",null,null,p);i.maxLength=40;i.value=CL;i.placeholder="Ex.: estudo ambulatorial, grupo 2";i.setAttribute("aria-label","Rótulo personalizado");i.style.cssText="width:100%;margin:8px 0 4px;padding:6px 9px;border-radius:8px;border:1px solid var(--ln);background:var(--bar);color:var(--tx);font:inherit";h("div","k","Não use nome nem dados que identifiquem o paciente.",p);
 const cl=()=>document.querySelectorAll(".pop").forEach(x=>x.remove()),s=h("button","","Salvar",p);s.onclick=()=>{setLabel(i.value);cl()};const c=h("button","","Limpar",p);c.style.marginLeft="6px";c.onclick=()=>{setLabel("");cl()};i.onkeydown=e=>{if(e.key==="Enter")s.click()};setTimeout(()=>i.focus(),0)});
@@ -411,7 +500,7 @@ function blank(){return{events:[],protocol:null,draft:""}}
 function normData(d){d=d||{};return{events:(Array.isArray(d.events)?d.events:[]).filter(e=>e&&validIso(e.d)&&e.t).slice(0,500),protocol:d.protocol&&Array.isArray(d.protocol.steps)&&d.protocol.steps.length?d.protocol:null,draft:String(d.draft||"")}}
 CASES=[];
 const needCase=()=>bub("Abra um caso clínico para interagir: dê dois cliques em um ícone da mesa ou crie um em Caso › Novo caso clínico.",[],0);
-function hintTxt(){const a=!!AC;$("#h1").textContent=a?"Caso "+CASE.code+" ativo":"Nenhum caso ativo";$("#h2").textContent=a?"Peça algo no prompt abaixo ou use a barra de ícones. Só o que você pedir será aberto.":"Dê dois cliques em um ícone de caso para abri-lo, ou crie um em Caso › Novo caso clínico."}
+function hintTxt(){const a=!!AC;$("#h1").textContent=a?"Caso "+CASE.code+" ativo":"Nenhum caso ativo";$("#h2").textContent=a?"Peça algo no prompt abaixo ou use a barra de ícones. Só o que você pedir será aberto.":"Dê dois cliques em um ícone de caso para abri-lo, ou crie um em Caso › Novo caso clínico. As ferramentas aparecem quando um caso estiver aberto."}
 function rIcons(){hintTxt();ics.textContent="";
 CASES.forEach(c=>{const b=h("button","ci"+(AC===c?" act":"")+(CSEL===c?" sel":"")+(AC&&AC!==c?" dis":""),null,ics);b.setAttribute("aria-label","Caso "+c.code+(LB[c.code]?", "+LB[c.code]:"")+(AC===c?" (ativo)":""));b.title=AC&&AC!==c?"Feche o caso ativo para abrir outro":"Dois cliques para abrir";
 b.innerHTML='<svg class="ic" aria-hidden="true"><use href="#i-caso"/></svg>';h("span","cl1",c.code,b);if(LB[c.code])h("span","cl2",LB[c.code],b);if(AC===c)h("i","dot2",null,b);
@@ -423,8 +512,8 @@ function saveCase(){clearTimeout(saveCase.t);saveCase.t=setTimeout(saveCaseNow,8
 function saveCaseNow(){if(!AC)return;clearTimeout(saveCase.t);AC.d=clone(S);const j=JSON.stringify(AC.d);if(LIVE&&TOKEN&&AC.id){if(j===AC.last)return;AC.last=j;api("/api/cases/"+AC.id+"/data",{method:"PUT",body:AC.d}).catch(()=>{AC.last=null})}else persistDemo()}
 function openCase(c){if(AC===c)return;if(AC){bub("Feche o caso ativo ("+AC.code+") para abrir outro.",[],0);return}
 AC=c;Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,clone(c.d));c.last=JSON.stringify(c.d);FL=c.fl||(c.fl=[]);CASE.id=c.id;CASE.code=c.code;CL=LB[c.code]||"";CSEL=c;UI.sel=null;UI.msel=null;UI.form=null;
-if(LIVE&&TOKEN&&c.id)api("/api/cases/"+c.id+"/files").then(l=>{if(AC===c){FL=c.fl=l.map(fromApi);rArq()}}).catch(()=>{});
-showLabel();winOpen("tl");bub("Caso "+c.code+" ativo. Para trabalhar em outro, use ✕ Fechar caso.",[],0)}
+if(LIVE&&TOKEN&&c.id)api("/api/cases/"+c.id+"/files").then(l=>{if(AC===c){FL=c.fl=l.map(fromApi);rArq();rAn()}}).catch(()=>{});
+showLabel();R();bub("Caso "+c.code+" ativo. A análise geral do caso fica no fundo da mesa; abra as ferramentas pela barra de ícones, pelos menus ou pelo prompt. Para trabalhar em outro caso, use ✕ Fechar caso.",[],0)}
 function closeCase(){if(!AC)return;saveCaseNow();AC.fl=FL;Object.keys(UI.w).forEach(k=>{UI.w[k].open=0;UI.w[k].min=0;aw(k)});closeMenus();AC=null;CASE.id=null;CASE.code="";CL="";FL=[];Object.keys(S).forEach(k=>delete S[k]);Object.assign(S,blank());UI.sel=null;UI.msel=null;UI.form=null;showLabel();R();$("#bub").hidden=true}
 $("#cx").onclick=()=>closeCase();
 function newCaseDlg(){if($("#lg"))return;const o=h("div",null,null,document.body);o.id="lg";const f=h("form","win",null,o);f.style.cssText="position:relative;padding:18px;gap:10px;height:auto;resize:none;width:min(390px,92vw)";
