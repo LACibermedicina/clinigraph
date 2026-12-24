@@ -10,12 +10,13 @@ const { Pool } = require("pg"), crypto = require("crypto"), pw = require("../ser
   const pool = new Pool({ connectionString: process.env.ADMIN_DATABASE_URL }), c = await pool.connect();
   try {
     await c.query("begin");
-    const hash = await pw.hash(senha), u = (await c.query("update local_users set pw_hash=$1 where email=$2 returning user_id", [hash, login])).rows[0];
-    if (u) { await c.query("commit"); console.log("✔ Senha de " + login + " trocada."); return; }
+    const troca = process.env.MUST_CHANGE === "1"; // primeiro acesso: obriga a trocar a senha no próximo login
+    const hash = await pw.hash(senha), u = (await c.query("update local_users set pw_hash=$1, must_change=$3 where email=$2 returning user_id", [hash, login, troca])).rows[0];
+    if (u) { await c.query("commit"); console.log("✔ Senha de " + login + (troca ? " redefinida para a senha de primeiro acesso (troca obrigatória no próximo login)." : " trocada.")); return; }
     const id = crypto.randomUUID();
     await c.query("insert into auth.users(id) values($1)", [id]);
     await c.query("insert into profiles(id,role,display_alias) values($1,$2,$3)", [id, role, alias]);
-    await c.query("insert into local_users(user_id,email,pw_hash) values($1,$2,$3)", [id, login, hash]);
+    await c.query("insert into local_users(user_id,email,pw_hash,must_change) values($1,$2,$3,$4)", [id, login, hash, troca]);
     let g = (await c.query("select id from research_groups where name=$1", [groupName])).rows[0];
     if (!g) g = (await c.query("insert into research_groups(name) values($1) returning id", [groupName])).rows[0];
     await c.query("insert into group_members values($1,$2)", [g.id, id]);

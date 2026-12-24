@@ -179,6 +179,16 @@ titulo "Serviço"
 install -d -m 0700 -o "$APP_USER" -g "$APP_USER" "$APP_DIR/storage"
 install -d -m 0700 -o root -g root "$APP_DIR/backups"
 (cd "$APP_DIR" && PATH="$NODE_DIR:$PATH" npm ci --omit=dev --ignore-scripts --no-audit --no-fund --loglevel=error >/dev/null)
+# primeiro acesso: garante o login "root" (administrador) com a senha padrão e troca obrigatória no 1º login
+INI="$(lerenv ROOT_SENHA_INICIAL)"; INI="${INI:-arcano}"
+ROOTH="$(psql_q "$DB_NOME" "select pw_hash from local_users where email='root'")"
+if [ -z "$ROOTH" ]; then
+  (cd "$APP_DIR" && ADMIN_DATABASE_URL="postgres://$DB_ADMIN:$ADMW@127.0.0.1:$PGPORT/$DB_NOME" MUST_CHANGE=1 NEW_USER_PASSWORD="$INI" "$NODE" scripts/set-password.js root "" admin "Administração" "Grupo CliniGraph" >/dev/null) \
+    && ok "Login de primeiro acesso: usuário root, senha padrão (o sistema exige uma senha nova no primeiro login)" || av "Não consegui criar o login root de primeiro acesso"
+elif (cd "$APP_DIR" && PW_HASH="$ROOTH" PW="$INI" "$NODE" -e 'require("./server/pw").verify(process.env.PW,process.env.PW_HASH).then(v=>process.exit(v?0:1))'); then
+  psql_su -d "$DB_NOME" -c "update local_users set must_change=true where email='root'"
+  av "O login root ainda usa a senha padrão: a troca fica obrigatória no próximo login"
+fi
 find "$APP_DIR" -maxdepth 1 -mindepth 1 ! -name storage ! -name backups ! -name '.env' ! -name '.env.admin' -exec chown -R root:"$APP_USER" {} + -exec chmod -R go-w,g+rX {} +
 chmod 0750 "$APP_DIR"; chown root:"$APP_USER" "$APP_DIR"
 # A porta gravada precisa estar livre. Processo antigo do próprio CliniGraph: encerra. Outro programa: muda de porta.

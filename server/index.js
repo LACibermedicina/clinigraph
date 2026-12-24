@@ -35,9 +35,13 @@ async function auth(req, res, next) {
   try {
     const t = (req.headers.authorization || "").replace(/^Bearer /, "");
     const { payload } = await jwtVerify(t, key);
+    // primeiro acesso: com a senha padrão, só a troca de senha fica liberada
+    if (payload.pwc && req.path !== "/api/auth/password") return res.status(403).json({ error: "Defina uma nova senha antes de continuar", must_change: true });
     req.uid = payload.sub; next();
   } catch { res.status(401).json({ error: "Nao autenticado" }); }
 }
+const SENHA_INICIAL = process.env.ROOT_SENHA_INICIAL || "arcano";
+const emitir = (uid, pwc) => new SignJWT({ role: "authenticated", ...(pwc ? { pwc: true } : {}) }).setProtectedHeader({ alg: "HS256" }).setSubject(uid).setIssuedAt().setExpirationTime(pwc ? "30m" : "8h").sign(key);
 const bad = (m) => Object.assign(new Error(m), { status: 400 });
 
 // Sem segredos: so diz se ha IA e video configurados (mesmo formato de diagnostico do appet).
@@ -158,8 +162,20 @@ app.post("/api/auth/login", rateLimit({ windowMs: 15 * 60_000, limit: 10 }), wra
   const row = (await pool.query("select * from local_login_lookup($1)", [String(email)])).rows[0];
   const ok = await pw.verify(String(password), row && row.pw_hash);
   if (!row || !ok) throw Object.assign(new Error("Credenciais invalidas"), { status: 401 });
-  const token = await new SignJWT({ role: "authenticated" }).setProtectedHeader({ alg: "HS256" }).setSubject(row.user_id).setIssuedAt().setExpirationTime("8h").sign(key);
-  res.json({ token });
+  res.json({ token: await emitir(row.user_id, row.must_change), must_change: !!row.must_change });
+}));
+
+// Troca de senha (obrigatória no primeiro acesso; disponível a qualquer usuário local depois).
+app.post("/api/auth/password", rateLimit({ windowMs: 15 * 60_000, limit: 10 }), auth, wrap(async (req, res) => {
+  if (process.env.AUTH_MODE !== "local") throw Object.assign(new Error("Login local desativado"), { status: 404 });
+  const { current = "", password = "" } = req.body, nova = String(password);
+  const row = (await pool.query("select * from local_pw_by_uid($1)", [req.uid])).rows[0];
+  if (!row || !(await pw.verify(String(current), row.pw_hash))) throw Object.assign(new Error("Senha atual incorreta"), { status: 401 });
+  if (nova.length < 8) throw bad("A nova senha precisa ter pelo menos 8 caracteres");
+  if (nova === String(current)) throw bad("A nova senha precisa ser diferente da atual");
+  if (nova.toLowerCase() === SENHA_INICIAL.toLowerCase()) throw bad("A nova senha não pode ser a senha padrão de primeiro acesso");
+  await pool.query("select local_set_password($1,$2)", [req.uid, await pw.hash(nova)]);
+  res.json({ token: await emitir(req.uid, false) });
 }));
 
 const ROLE = { admin: "Administrador(a)", pesquisador: "Pesquisador(a)", medico: "Medico(a)", revisor: "Revisor(a)" };
