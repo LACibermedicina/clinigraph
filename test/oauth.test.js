@@ -66,3 +66,11 @@ test("Apple: responde por POST e assina o client_secret com a chave .p8 (ES256)"
   const cs = decodeJwt(ultimo.client_secret), hd = decodeProtectedHeader(ultimo.client_secret);
   assert.equal(hd.alg, "ES256"); assert.equal(hd.kid, "KEY456"); assert.equal(cs.iss, "TEAM123"); assert.equal(cs.sub, "pro.m3d.clinigraph"); assert.equal(cs.aud, "https://appleid.apple.com");
 });
+
+test("conta m3d: só fica ativa com URL, id e segredo; usa os caminhos do login central", () => {
+  const { providers, ativos } = require("../server/oauth");
+  assert.ok(!ativos({ M3D_CONTA_URL: "https://conta.m3d.pro" }).includes("m3d"));
+  const env = { M3D_CONTA_URL: "https://conta.m3d.pro/", M3D_CLIENT_ID: "clinigraph", M3D_CLIENT_SECRET: "x" }, p = providers(env).m3d;
+  assert.ok(ativos(env).includes("m3d")); assert.equal(p.auth, "https://conta.m3d.pro/auth"); assert.equal(p.token, "https://conta.m3d.pro/token");
+  assert.ok(p.issuer("https://conta.m3d.pro")); assert.ok(!p.issuer("https://outro.exemplo"));
+});

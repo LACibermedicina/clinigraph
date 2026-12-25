@@ -115,7 +115,7 @@ padrao(){ [ -n "$(lerenv "$1")" ] || gravar "$1" "$2"; }
 ocupada(){ ss -ltnH 2>/dev/null | awk '{print $4}' | grep -qE "[:.]$1\$"; }
 livre_a_partir(){ local p="$1"; while ocupada "$p"; do p=$((p+1)); done; echo "$p"; }
 # chaves geradas e mantidas na VPS: o segredo CLINIGRAPH_ENV nunca as substitui
-PROTEGIDAS='^(PORT|HOST|PUBLIC_URL|NODE_ENV|TRUST_PROXY|AUTH_MODE|STORAGE_DIR|JWT_SECRET|APP_DB_PASSWORD|DATABASE_URL|ADMIN_DATABASE_URL|ADMIN_DB_PASSWORD|POSTGRES_PASSWORD)='
+PROTEGIDAS='^(PORT|HOST|PUBLIC_URL|NODE_ENV|TRUST_PROXY|AUTH_MODE|STORAGE_DIR|JWT_SECRET|APP_DB_PASSWORD|DATABASE_URL|ADMIN_DATABASE_URL|ADMIN_DB_PASSWORD|POSTGRES_PASSWORD|M3D_CONTA_URL|M3D_CLIENT_ID|M3D_CLIENT_SECRET)='
 
 if [ -n "$ENV_NOVO" ] && [ -f "$ENV_NOVO" ]; then
   # como no appet, o segredo substitui o .env inteiro, menos as chaves protegidas (porta, senhas do banco, JWT…)

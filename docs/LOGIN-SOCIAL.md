@@ -46,3 +46,13 @@ Na VPS: `systemctl restart clinigraph` (ou publique pelo GitHub com o segredo `C
 Os botões configurados passam a abrir a página do provedor. As marcas oficiais (logotipos) de cada provedor não vêm no
 CliniGraph; as diretrizes de marca de Google e Apple pedem os botões oficiais: se quiser usá-los, baixe-os dos sites
 de cada empresa e troque os botões de texto.
+
+## Login central m3d (recomendado)
+
+Em vez de configurar Google, Microsoft e Apple em cada app, configure-os uma vez no login central (`conta.m3d.pro`) e ligue o CliniGraph a ele:
+
+1. No servidor: `conta-admin app:add clinigraph "CliniGraph" https://clinigraph.m3d.pro/api/auth/oauth/m3d/callback` e depois `systemctl restart conta`.
+2. Copie as linhas `M3D_CLIENT_ID` e `M3D_CLIENT_SECRET` que o comando mostrar para `/opt/clinigraph/.env`, com `M3D_CONTA_URL=https://conta.m3d.pro`, e rode `systemctl restart clinigraph`.
+3. Dê acesso às pessoas no login central: `conta-admin user:convidar email@exemplo.com "Nome" clinigraph:medico` (papéis: admin, pesquisador, medico, revisor).
+
+Quem entra pela conta m3d ganha um usuário no CliniGraph na primeira vez, com o papel definido no login central (e atualizado a cada entrada). Esse usuário não tem senha local: só entra pela conta m3d.

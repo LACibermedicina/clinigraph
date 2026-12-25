@@ -10,8 +10,16 @@ const jwks = (url) => { if (!jwksCache.has(url)) jwksCache.set(url, createRemote
 
 /** Configuração de cada provedor a partir do ambiente. As variáveis *_URL/*_ISSUER só existem para testes. */
 function providers(env = process.env) {
-  const ms = env.MICROSOFT_TENANT || "common";
+  const ms = env.MICROSOFT_TENANT || "common", conta = String(env.M3D_CONTA_URL || "").replace(/\/$/, "");
   return {
+    // login central do ecossistema (conta.m3d.pro): a conta e o acesso a este app são decididos lá
+    m3d: {
+      nome: "Conta m3d", ok: !!(conta && env.M3D_CLIENT_ID && env.M3D_CLIENT_SECRET), pkce: true,
+      id: env.M3D_CLIENT_ID, secret: async () => env.M3D_CLIENT_SECRET,
+      auth: `${conta}/auth`, token: `${conta}/token`, jwks: `${conta}/jwks`,
+      issuer: (iss) => iss === conta, scope: "openid email profile", extra: {},
+      email: (p) => p.preferred_username, verificado: (p) => !!p.preferred_username,
+    },
     google: {
       nome: "Google", ok: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), pkce: true,
       id: env.GOOGLE_CLIENT_ID, secret: async () => env.GOOGLE_CLIENT_SECRET,
@@ -62,10 +70,10 @@ async function inicio(nome, { env = process.env, key, base }) {
 }
 
 /** Retorno: confere o estado, troca o código por tokens e valida o id_token. Devolve o e-mail confirmado. */
-async function retorno(nome, { code, state, error }, cookie, { env = process.env, key, base, fetchImpl = fetch }) {
+async function retorno(nome, { code, state, error, error_description }, cookie, { env = process.env, key, base, fetchImpl = fetch }) {
   const p = providers(env)[nome];
   if (!p || !p.ok) throw Object.assign(new Error("provedor_nao_configurado"), { status: 404 });
-  if (error) throw new Error("cancelado");
+  if (error) throw new Error(nome === "m3d" && /sem acesso/.test(String(error_description || "")) ? "sem_acesso" : "cancelado");
   let st;
   try { st = (await jwtVerify(String(cookie || ""), key)).payload; } catch { throw new Error("sessao_expirada"); }
   if (st.p !== nome || !state || st.state !== state || !code) throw new Error("estado_invalido");
@@ -80,7 +88,7 @@ async function retorno(nome, { code, state, error }, cookie, { env = process.env
   const email = String((p.email ? p.email(payload) : payload.email) || "").trim().toLowerCase();
   const verificado = p.verificado ? p.verificado(payload) : payload.email_verified === true || payload.email_verified === "true";
   if (!email || !verificado) throw new Error("email_nao_verificado");
-  return { email, sub: payload.sub };
+  return { email, sub: payload.sub, papel: payload.m3d_papel, nome: payload.name };
 }
 
 const ativos = (env = process.env) => Object.entries(providers(env)).filter(([, p]) => p.ok).map(([k]) => k);

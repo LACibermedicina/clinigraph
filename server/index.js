@@ -183,11 +183,17 @@ const retornoOauth = wrap(async (req, res) => {
   const nome = req.params.p, params = req.method === "POST" ? req.body || {} : req.query;
   try {
     if (process.env.AUTH_MODE !== "local") throw new Error("login_local_desativado");
-    const { email } = await oauth.retorno(nome, params, lerCookie(req, OAUTH_COOKIE), { key, base: BASE() });
-    const row = (await pool.query("select * from local_login_lookup($1)", [email])).rows[0];
-    if (!row) return res.redirect("/macos.html#erro=nao_cadastrado&email=" + encodeURIComponent(email));
+    const { email, papel, nome: apelido } = await oauth.retorno(nome, params, lerCookie(req, OAUTH_COOKIE), { key, base: BASE() });
+    let uid;
+    // conta m3d: o login central já conferiu a senha e o acesso a este app; cria o usuário local na primeira vez
+    if (nome === "m3d") uid = (await pool.query("select m3d_entrar($1,$2,$3) as u", [email, papel || null, apelido || null])).rows[0].u;
+    else {
+      const row = (await pool.query("select * from local_login_lookup($1)", [email])).rows[0];
+      if (!row) return res.redirect("/macos.html#erro=nao_cadastrado&email=" + encodeURIComponent(email));
+      uid = row.user_id;
+    }
     console.log(`login ${nome}: ${email}`);
-    res.redirect("/macos.html#tk=" + (await emitir(row.user_id, false)));
+    res.redirect("/macos.html#tk=" + (await emitir(uid, false)));
   } catch (e) { console.error(`login ${nome} falhou: ${e.message}`); res.redirect("/macos.html#erro=" + encodeURIComponent(e.message)); }
 });
 app.get("/api/auth/oauth/:p/callback", rateLimit({ windowMs: 15 * 60_000, limit: 30 }), retornoOauth);
