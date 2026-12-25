@@ -14,6 +14,7 @@ const { RtcTokenBuilder, RtcRole } = require("agora-token");
 const { pool, withUser, audit } = require("./db");
 const { deidentify, earliestDate } = require("./deid");
 const ai = require("./ai-router");
+const oauth = require("./oauth");
 
 const app = express();
 if (process.env.TRUST_PROXY) app.set("trust proxy", Number(process.env.TRUST_PROXY) || 1); // atras do nginx
@@ -164,6 +165,33 @@ app.post("/api/auth/login", rateLimit({ windowMs: 15 * 60_000, limit: 10 }), wra
   if (!row || !ok) throw Object.assign(new Error("Credenciais invalidas"), { status: 401 });
   res.json({ token: await emitir(row.user_id, row.must_change), must_change: !!row.must_change });
 }));
+
+// ---- Login com Google, Microsoft e Apple: o provedor confirma o e-mail; só entra quem já está cadastrado. ----
+const BASE = () => String(process.env.PUBLIC_URL || "").replace(/\/$/, "");
+const OAUTH_COOKIE = "cg_oauth";
+const lerCookie = (req, n) => (String(req.headers.cookie || "").split(/;\s*/).find((c) => c.startsWith(n + "=")) || "").slice(n.length + 1);
+const cookieOauth = (v, idade) => `${OAUTH_COOKIE}=${v}; Path=/api/auth/oauth; HttpOnly; Secure; SameSite=None; Max-Age=${idade}`;
+app.get("/api/auth/providers", (_, res) => res.json({ ativos: process.env.AUTH_MODE === "local" ? oauth.ativos() : [] }));
+app.get("/api/auth/oauth/:p/start", rateLimit({ windowMs: 15 * 60_000, limit: 30 }), wrap(async (req, res) => {
+  if (process.env.AUTH_MODE !== "local") throw Object.assign(new Error("Login local desativado"), { status: 404 });
+  const { url, cookie } = await oauth.inicio(req.params.p, { key, base: BASE() }).catch((e) => { if (e.status === 404) { res.redirect("/macos.html#erro=provedor_nao_configurado&p=" + encodeURIComponent(req.params.p)); return {}; } throw e; });
+  if (!url) return;
+  res.setHeader("Set-Cookie", cookieOauth(cookie, 600)); res.redirect(url);
+}));
+const retornoOauth = wrap(async (req, res) => {
+  res.setHeader("Set-Cookie", cookieOauth("", 0));
+  const nome = req.params.p, params = req.method === "POST" ? req.body || {} : req.query;
+  try {
+    if (process.env.AUTH_MODE !== "local") throw new Error("login_local_desativado");
+    const { email } = await oauth.retorno(nome, params, lerCookie(req, OAUTH_COOKIE), { key, base: BASE() });
+    const row = (await pool.query("select * from local_login_lookup($1)", [email])).rows[0];
+    if (!row) return res.redirect("/macos.html#erro=nao_cadastrado&email=" + encodeURIComponent(email));
+    console.log(`login ${nome}: ${email}`);
+    res.redirect("/macos.html#tk=" + (await emitir(row.user_id, false)));
+  } catch (e) { console.error(`login ${nome} falhou: ${e.message}`); res.redirect("/macos.html#erro=" + encodeURIComponent(e.message)); }
+});
+app.get("/api/auth/oauth/:p/callback", rateLimit({ windowMs: 15 * 60_000, limit: 30 }), retornoOauth);
+app.post("/api/auth/oauth/:p/callback", rateLimit({ windowMs: 15 * 60_000, limit: 30 }), express.urlencoded({ extended: false, limit: "20kb" }), retornoOauth);
 
 // Troca de senha (obrigatória no primeiro acesso; disponível a qualquer usuário local depois).
 app.post("/api/auth/password", rateLimit({ windowMs: 15 * 60_000, limit: 10 }), auth, wrap(async (req, res) => {

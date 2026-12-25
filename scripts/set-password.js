@@ -10,6 +10,7 @@ const { Pool } = require("pg"), crypto = require("crypto"), pw = require("../ser
   const pool = new Pool({ connectionString: process.env.ADMIN_DATABASE_URL }), c = await pool.connect();
   try {
     await c.query("begin");
+    if (process.env.SO_CRIAR === "1" && (await c.query("select 1 from local_users where email=$1", [login])).rowCount) { await c.query("rollback"); console.log("· " + login + " já está cadastrado; nada mudou."); return; }
     const troca = process.env.MUST_CHANGE === "1"; // primeiro acesso: obriga a trocar a senha no próximo login
     const hash = await pw.hash(senha), u = (await c.query("update local_users set pw_hash=$1, must_change=$3 where email=$2 returning user_id", [hash, login, troca])).rows[0];
     if (u) { await c.query("commit"); console.log("✔ Senha de " + login + (troca ? " redefinida para a senha de primeiro acesso (troca obrigatória no próximo login)." : " trocada.")); return; }
