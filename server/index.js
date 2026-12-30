@@ -166,6 +166,23 @@ app.post("/api/auth/login", rateLimit({ windowMs: 15 * 60_000, limit: 10 }), wra
   res.json({ token: await emitir(row.user_id, row.must_change), must_change: !!row.must_change });
 }));
 
+// ---- Cadastro de pacientes: conta própria, com um histórico que só o próprio paciente vê ----
+const cadastroAberto = () => process.env.AUTH_MODE === "local" && process.env.CADASTRO_PACIENTES !== "false";
+app.get("/api/auth/cadastro", (_, res) => res.json({ aberto: cadastroAberto() }));
+app.post("/api/auth/cadastro", rateLimit({ windowMs: 60 * 60_000, limit: 5 }), wrap(async (req, res) => {
+  if (!cadastroAberto()) throw Object.assign(new Error("Cadastro de pacientes desativado"), { status: 404 });
+  const { nome = "", email = "", senha = "", aceite = false } = req.body || {}, e = String(email).trim().toLowerCase(), s = String(senha);
+  if (!/^[^\s@]{1,64}@[^\s@]{1,190}\.[a-z]{2,}$/i.test(e)) throw bad("Informe um e-mail válido");
+  if (s.length < 8) throw bad("A senha precisa ter pelo menos 8 caracteres");
+  if (s.toLowerCase() === SENHA_INICIAL.toLowerCase() || s.toLowerCase() === e) throw bad("Escolha uma senha diferente");
+  if (aceite !== true) throw bad("É preciso aceitar os termos e o tratamento dos seus dados de saúde");
+  const apelido = String(nome).replace(/[<>]/g, "").trim().slice(0, 60);
+  const uid = (await pool.query("select paciente_cadastrar($1,$2,$3) as u", [e, await pw.hash(s), apelido])).rows[0].u;
+  if (!uid) throw Object.assign(new Error("Este e-mail já tem cadastro. Use Entrar."), { status: 409 });
+  console.log("cadastro de paciente");
+  res.status(201).json({ token: await emitir(uid, false) });
+}));
+
 // ---- Login com Google, Microsoft e Apple: o provedor confirma o e-mail; só entra quem já está cadastrado. ----
 const BASE = () => String(process.env.PUBLIC_URL || "").replace(/\/$/, "");
 const OAUTH_COOKIE = "cg_oauth";
@@ -212,14 +229,14 @@ app.post("/api/auth/password", rateLimit({ windowMs: 15 * 60_000, limit: 10 }), 
   res.json({ token: await emitir(req.uid, false) });
 }));
 
-const ROLE = { admin: "Administrador(a)", pesquisador: "Pesquisador(a)", medico: "Medico(a)", revisor: "Revisor(a)" };
+const ROLE = { admin: "Administrador(a)", pesquisador: "Pesquisador(a)", medico: "Medico(a)", revisor: "Revisor(a)", paciente: "Paciente" };
 app.get("/api/me", auth, wrap(async (req, res) => {
   res.json(await withUser(req.uid, async (c) => {
     const p = (await c.query("select role, display_alias from profiles where id=$1", [req.uid])).rows[0];
     if (!p) throw Object.assign(new Error("Perfil nao encontrado"), { status: 404 });
     const groups = (await c.query("select g.id, g.name from group_members m join research_groups g on g.id=m.group_id where m.user_id=$1", [req.uid])).rows;
     const pr = (await c.query("select prefs from user_prefs where user_id=$1", [req.uid])).rows[0];
-    return { alias: p.display_alias, role: ROLE[p.role] || p.role, groups, prefs: pr ? pr.prefs : {} };
+    return { alias: p.display_alias, role: ROLE[p.role] || p.role, paciente: p.role === "paciente", groups, prefs: pr ? pr.prefs : {} };
   }));
 }));
 
